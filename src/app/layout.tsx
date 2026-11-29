@@ -30,6 +30,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="text-lg font-bold">
               Cebu Events
             </Link>
+            <Link href="/tickets/lookup" className="text-sm font-medium text-blue-700 hover:underline">
+              Find my ticket
+            </Link>
           </div>
         </header>
         {children}
