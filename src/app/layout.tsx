@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Geist } from "next/font/google";
 import "./globals.css";
 
@@ -23,7 +24,16 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-white text-gray-900">{children}</body>
+      <body className="flex min-h-full flex-col bg-gray-50 text-gray-900">
+        <header className="border-b border-gray-200 bg-white">
+          <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-3">
+            <Link href="/" className="text-lg font-bold">
+              Cebu Events
+            </Link>
+          </div>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }
