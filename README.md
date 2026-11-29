@@ -37,7 +37,7 @@ Inside a slice:
 | `schema.ts` | Zod validation, shared by form errors and server checks |
 | `components/` | The slice's UI |
 
-**Rules:** slices don't import from each other's internals (shared code moves to `shared/`), and every file that touches the database starts with `import "server-only"`, so the build fails if it is ever imported into browser code.
+**Rules:** a slice may read another slice's public `queries.ts` (registration reads the event it registers for), but never imports another slice's components or actions; code two slices both need moves to `shared/`. And every file that touches the database starts with `import "server-only"`, so the build fails if it is ever imported into browser code.
 
 ## Demo staff login
 
