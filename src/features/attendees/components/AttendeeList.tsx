@@ -1,0 +1,164 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireStaff } from "@/features/staff-auth/session";
+import { formatDate, formatDateTime, formatTimeRange } from "@/shared/time";
+import { getStaffEvent, listRegistrations, type Registration } from "../queries";
+import { attendeeTotals, matchesSearch } from "../totals";
+
+const STATUS: Record<Registration["status"], { label: string; className: string }> = {
+  confirmed: { label: "Not checked in", className: "bg-gray-100 text-gray-800 ring-gray-500/20" },
+  checked_in: { label: "Checked in", className: "bg-emerald-50 text-emerald-800 ring-emerald-600/20" },
+  waitlisted: { label: "Waitlisted", className: "bg-amber-50 text-amber-900 ring-amber-600/30" },
+  cancelled: { label: "Cancelled", className: "bg-red-50 text-red-800 ring-red-600/20" },
+};
+
+function StatusBadge({ row }: { row: Registration }) {
+  const s = STATUS[row.status];
+  return (
+    <span
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${s.className}`}
+    >
+      {s.label}
+    </span>
+  );
+}
+
+function Stat({ label, value, of }: { label: string; value: number; of: number }) {
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p className="text-sm font-medium text-gray-600">{label}</p>
+      <p className="text-2xl font-bold">
+        {value} <span className="text-base font-medium text-gray-500">/ {of}</span>
+      </p>
+    </div>
+  );
+}
+
+export async function AttendeeList({ eventId, q }: { eventId: string; q: string }) {
+  await requireStaff(); // the real access check: this page shows emails and mobile numbers
+  const event = await getStaffEvent(eventId);
+  if (!event) notFound();
+
+  const rows = await listRegistrations(event.id);
+  const { registered, checkedIn } = attendeeTotals(rows); // totals always cover the whole event
+  const shown = rows.filter((r) => matchesSearch(r, q));
+  const searching = q.trim() !== "";
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold">{event.title}</h1>
+        <p className="text-sm text-gray-600">
+          {formatDate(event.starts_at)} · {formatTimeRange(event.starts_at, event.ends_at)} (Cebu time) · {event.venue}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Stat label="Registered / capacity" value={registered} of={event.capacity} />
+        <Stat label="Checked in / registered" value={checkedIn} of={registered} />
+      </div>
+
+      {/* Plain GET form: the search goes in the URL (?q=…), so it survives a refresh. */}
+      <form method="get" role="search" className="flex gap-2">
+        <label htmlFor="q" className="sr-only">
+          Search by name or ticket code
+        </label>
+        <input
+          id="q"
+          name="q"
+          type="search"
+          defaultValue={q}
+          placeholder="Search name or ticket code"
+          autoComplete="off"
+          className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-base shadow-sm focus:outline-2 focus:outline-offset-1 focus:outline-blue-600"
+        />
+        <button type="submit" className="shrink-0 rounded-lg bg-gray-900 px-4 py-2.5 font-semibold text-white hover:bg-gray-800">
+          Search
+        </button>
+      </form>
+
+      <p className="text-sm text-gray-600" aria-live="polite">
+        {searching ? (
+          <>
+            {shown.length} of {rows.length} {rows.length === 1 ? "registration" : "registrations"} match &ldquo;{q.trim()}&rdquo;.{" "}
+            <Link href={`/staff/events/${event.id}`} className="font-medium text-blue-700 hover:underline">
+              Clear search
+            </Link>
+          </>
+        ) : (
+          <>
+            {rows.length} {rows.length === 1 ? "registration" : "registrations"}
+          </>
+        )}
+      </p>
+
+      {shown.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-600">
+          {searching ? "No one matches that search." : "No one has registered yet."}
+        </p>
+      ) : (
+        <>
+          {/* Phones: one card per person */}
+          <ul className="space-y-3 md:hidden">
+            {shown.map((r) => (
+              <li key={r.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-semibold">{r.full_name}</p>
+                  <StatusBadge row={r} />
+                </div>
+                <p className="font-mono text-sm">{r.ticket_code}</p>
+                <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-0.5 text-sm">
+                  <dt className="text-gray-500">Email</dt>
+                  <dd className="break-all">{r.email}</dd>
+                  <dt className="text-gray-500">Mobile</dt>
+                  <dd>{r.mobile}</dd>
+                  <dt className="text-gray-500">Registered</dt>
+                  <dd>{formatDateTime(r.registered_at)}</dd>
+                  {r.checked_in_at && (
+                    <>
+                      <dt className="text-gray-500">Checked in</dt>
+                      <dd>{formatDateTime(r.checked_in_at)}</dd>
+                    </>
+                  )}
+                </dl>
+              </li>
+            ))}
+          </ul>
+
+          {/* Tablets and computers: a table */}
+          <div className="hidden overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
+                <tr>
+                  <th scope="col" className="px-4 py-3">Name</th>
+                  <th scope="col" className="px-4 py-3">Email</th>
+                  <th scope="col" className="px-4 py-3">Mobile</th>
+                  <th scope="col" className="px-4 py-3">Ticket code</th>
+                  <th scope="col" className="px-4 py-3">Registered at</th>
+                  <th scope="col" className="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {shown.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-4 py-3 font-medium">{r.full_name}</td>
+                    <td className="px-4 py-3">{r.email}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{r.mobile}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono">{r.ticket_code}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{formatDateTime(r.registered_at)}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge row={r} />
+                      {r.checked_in_at && (
+                        <p className="mt-1 whitespace-nowrap text-xs text-gray-600">{formatDateTime(r.checked_in_at)}</p>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

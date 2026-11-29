@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-gray-50 text-gray-900">
         <header className="border-b border-gray-200 bg-white">
-          <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-3">
+          <div className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-3">
             <Link href="/" className="text-lg font-bold">
               Cebu Events
             </Link>
@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <div className="flex-1">{children}</div>
         <footer className="border-t border-gray-200 bg-white">
-          <div className="mx-auto w-full max-w-2xl px-4 py-4 text-sm text-gray-500">
+          <div className="mx-auto w-full max-w-4xl px-4 py-4 text-sm text-gray-500">
             <Link href="/staff/login" className="hover:underline">
               Staff sign-in
             </Link>
