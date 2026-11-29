@@ -1,11 +1,151 @@
 # Event Registration with QR Check-in
 
-Attendees browse events, register and get a QR ticket. Door staff check them in by ticket code.
+A web app where an organizer's events have a set capacity, attendees register and get a QR code ticket, and door staff check people in by scanning or typing the ticket code.
 
-**Level targeted:** Level 1 (aiming for Level 2)
-**Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS · Supabase Postgres · Zod · bcrypt · Vercel
+| | |
+|---|---|
+| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). Level 2 in progress. |
+| **Stack** | Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres · Zod · bcrypt · jose · qrcode |
+| **Time zone** | Cebu time (Asia/Manila, UTC+8), 12-hour AM/PM on screen |
 
-> Work in progress. Setup, data model, features and the acceptance checklist will be filled in as each part is built.
+## Contents
+
+- [Run it locally](#run-it-locally)
+- [Demo staff login](#demo-staff-login)
+- [Features](#features)
+- [How the rules are enforced](#how-the-rules-are-enforced)
+- [Data model](#data-model)
+- [Project structure](#project-structure)
+- [Known limitations](#known-limitations)
+- [Acceptance checklist](#acceptance-checklist)
+
+## Run it locally
+
+**Needs:** Node.js 20 or newer, and a free [Supabase](https://supabase.com) project.
+
+```bash
+# 1. Install packages
+npm install
+
+# 2. Settings: copy the example file, then fill in the values (see below)
+cp .env.example .env.local
+
+# 3. Start the app
+npm run dev
+```
+
+Open http://localhost:3000. To try it on a phone, open the **Network** address `npm run dev` prints (same Wi-Fi).
+
+### Settings (`.env.local`)
+
+| Name | Where to get it |
+|---|---|
+| `SUPABASE_URL` | Supabase → Project Settings → API |
+| `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → Secret keys (`sb_secret_…`). Server-only. |
+| `SESSION_SECRET` | Any random string of 32+ characters. Generate one: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
+| `CHECKIN_EVENT_DAY_ONLY` | `false` while testing; `true` to allow check-in only on the event's own day |
+
+Never commit `.env.local`; it is ignored by git. `.env.example` holds fake values only.
+
+### Load the database and seed data
+
+In the Supabase dashboard, open **SQL Editor** and run these files in order:
+
+1. `supabase/migrations/20261123000000_init.sql`: tables, constraints and the register/check-in functions
+2. `supabase/migrations/20261129000000_index_checked_in_by.sql`: one extra index
+3. `supabase/seed.sql`: demo events, registrations and the staff account (safe to run again)
+
+With the Supabase CLI instead: `supabase db push`, then run `seed.sql`.
+
+**Seed data**
+
+| Event | Date (Cebu time) | Capacity | Seeded | Purpose |
+|---|---|---|---|---|
+| Cebu Dev Meetup 2026 | Sat, Dec 12, 2026 · 1:00–5:00 PM | 30 | 2 registered | Main demo event |
+| React Study Jam (Small Group) | Sat, Dec 19, 2026 · 9:00 AM–12:00 PM | 5 | 5 registered | Shows **Full** |
+| Cebu UX & Design Night | Sat, Jan 16, 2027 · 6:00–9:00 PM | 50 | 0 | Second event |
+| Python Cebu Meetup | Sun, Nov 8, 2026 · 2:00–5:00 PM | 40 | 2 (1 checked in) | Shows **Ended** |
+
+Seeded ticket codes for testing check-in: `CDM-7K3P9Q`, `CDM-X8N4WE` (Cebu Dev Meetup), `RSJ-4H7KQ2` (React Study Jam, a different event).
+
+## Demo staff login
+
+| Username | Password | Role |
+|---|---|---|
+| `organizer` | `CebuDev2026!` | Organizer |
+
+Sign in at `/staff/login` (also linked in the page footer). The password is stored only as a bcrypt hash (cost 12).
+
+## Features
+
+### Attendee
+- **Event list** (`/`): upcoming events with date, Cebu time, venue and "12 of 30 spots left". Full events show **Full**; past events are listed under "Past events" and marked **Ended**.
+- **Event details** (`/events/[id]`): description and a **Register** button, disabled with a reason when the event is full or has ended.
+- **Registration** (`/events/[id]/register`): full name, email and mobile (`09` + 9 digits). Errors appear next to each field. Duplicate emails get a friendly message with a link to find the existing ticket.
+- **Ticket page** (`/tickets/[code]?k=…`): event, date, time, venue, attendee name, status, ticket code and a QR code that contains only the ticket code. Built for phone screens.
+- **Find my ticket** (`/tickets/lookup`): ticket code + email *or* mobile. Any mismatch shows only "Ticket not found".
+
+### Staff (sign-in required)
+- **Staff home** (`/staff`): who is signed in, and sign-out.
+- **Check-in** (`/staff/check-in`): choose an event, then type or scan a code (works with USB/phone scanners that type the code and press Enter). Results:
+  - ✓ **Checked in** (green) with the attendee's name
+  - ! **Already checked in** (yellow) with the first check-in time
+  - ✕ **Invalid ticket** (red) for unknown codes or codes from another event
+- **Attendee lists** (`/staff/events`, `/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. Cards on phones, a table on wider screens.
+
+## How the rules are enforced
+
+Every rule is checked on the server. The disabled button and form messages are only conveniences.
+
+| Rule | Where it's enforced |
+|---|---|
+| Capacity counts only Confirmed + Checked in | `register_attendee()` database function, and the `event_summaries` view |
+| Server re-checks capacity when saving | `register_attendee()` counts again at save time |
+| One active registration per email per event | Partial unique index `registrations_one_active_email_per_event` (cancelled ones don't block), plus a check in `register_attendee()` |
+| Check-in: right event first, then status | `check_in_ticket()` runs the two checks in that order |
+| A ticket checks in only once | `check_in_ticket()` returns "already checked in" with the first time |
+| Staff pages are staff-only | `src/proxy.ts` (fast cookie check) **and** `requireStaff()` at the top of every staff page and action |
+| Ticket lookup never shows another person's details | Ticket pages need a private link key or a matching code + email/mobile; the page never loads email or mobile |
+| Passwords hashed | bcrypt (cost 12); unknown usernames are compared against a dummy hash so timing doesn't reveal valid usernames |
+| No SQL built from user input | All database access goes through the Supabase client or parameterized database functions |
+
+### Two people, one last spot (race conditions)
+
+`register_attendee()` starts with `SELECT … FROM events WHERE id = … FOR UPDATE`, which **locks that event's row** until the registration is saved. If two people submit for the last spot at the same moment, the second request waits for the first to finish, then counts again and gets "full". The unique index on email is a second safety net against double submits.
+
+`check_in_ticket()` does the same with the **ticket's row** (`FOR UPDATE`), so if two staff phones scan the same ticket at once, only one gets "Checked in" and the other gets "Already checked in".
+
+### Ticket codes and private ticket links
+
+- **Codes** look like `CDM-7K3P9Q`: the event's prefix plus 6 random characters from a 31-character alphabet with no look-alikes (no `0/O/1/I/L`). They are made with `gen_random_bytes` and rejection sampling, so every character is equally likely (about 887 million combinations per event).
+- **Ticket links** carry a key (`?k=…`), an HMAC-SHA256 of the ticket code signed with a server secret. A guessed or edited code has no valid key, so it shows "Ticket not found" without touching the database. People who lose the link use the lookup page.
+
+### Who can reach the database
+
+The browser never talks to Supabase. Row Level Security is **on with no policies**, and table privileges are revoked from the public `anon` and `authenticated` roles, so the publishable key can read nothing. Only the Next.js server, using the secret key in files marked `server-only`, can read or write.
+
+## Data model
+
+```
+staff_users                 events                        registrations
+───────────                 ──────                        ─────────────
+id            uuid PK       id           uuid PK          id             uuid PK
+name          text          code_prefix  text (CDM)       event_id       uuid → events.id
+username      text unique   title        text             full_name      text
+password_hash text (bcrypt) description  text             email          text (lower-case)
+role          organizer |   venue        text             mobile         text ^09\d{9}$
+              door_staff    starts_at    timestamptz      ticket_code    text unique
+created_at    timestamptz   ends_at      timestamptz      status         confirmed | checked_in |
+                            capacity     int ≥ 1                         waitlisted | cancelled
+                            status       draft |          registered_at  timestamptz
+                                         published |      checked_in_at  timestamptz
+                                         closed           checked_in_by  uuid → staff_users.id
+                            created_at   timestamptz
+```
+
+- **`event_summaries`** (view): every event plus `taken` (Confirmed + Checked in) and `checked_in` counts.
+- **Constraints:** `ends_at > starts_at`, `capacity ≥ 1`, lower-case email, mobile format, unique ticket code, one active registration per email per event.
+- **Times** are `timestamptz` (an exact moment in time). Seed data is written in `+08:00`, and every screen formats times in `Asia/Manila`, whatever the server's or the phone's own time zone.
 
 ## Project structure
 
@@ -14,14 +154,14 @@ The code is organized by **vertical slices**: each feature from the activity bri
 ```
 src/
   app/            Routes only. Each page.tsx reads the URL and renders a slice's component.
-  features/       One folder per feature (slice). Files appear as a slice needs them:
+  features/       One folder per feature (slice):
     events/         01 Event list and details
     registration/   02 Registration form
     tickets/        03 Ticket page, QR code, ticket lookup
     staff-auth/     04 Staff sign-in, session cookie
     check-in/       05 Check-in screen
     attendees/      06 Attendee list
-  shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, UI.
+  shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links.
   proxy.ts        Fast sign-in check that sends signed-out visitors away from /staff pages.
 supabase/
   migrations/     Tables, constraints and the register/check-in database functions.
@@ -37,28 +177,39 @@ Inside a slice:
 | `schema.ts` | Zod validation, shared by form errors and server checks |
 | `components/` | The slice's UI |
 
-**Rules:** a slice may use another slice's public `queries.ts` (registration reads the event it registers for) and the `requireStaff()` gate from `staff-auth`, but never imports another slice's components or actions; code two slices both need moves to `shared/`. And every file that touches the database starts with `import "server-only"`, so the build fails if it is ever imported into browser code.
+**Rules:** a slice may use another slice's public `queries.ts` (registration reads the event it registers for) and the `requireStaff()` gate from `staff-auth`, but never imports another slice's components or actions; code two slices both need moves to `shared/`. Every file that touches the database starts with `import "server-only"`, so the build fails if it is ever imported into browser code.
 
-## Demo staff login
+## Known limitations
 
-| Username | Password | Role |
+- **Level 2 not built yet:** event management, waitlist, cancellation, staff dashboard, CSV export, undo check-in. The database already has the `draft/closed` and `waitlisted/cancelled` statuses, and the check-in screen already has result cards for them.
+- **No camera scanning yet** (Level 3). Check-in works by typing or with a USB/phone scanner that types the code.
+- **No rate limiting** on ticket lookup and check-in yet (Level 3).
+- **Not deployed yet.** Runs locally; a Vercel deployment is planned.
+- **"Not found" pages return HTTP 200**, not 404. Next.js 16 streams pages, and the status code is sent before the page knows the event or ticket is missing. Visitors still see the correct message.
+- **Sessions are stateless** (signed cookie, 8 hours). Signing out deletes the cookie. A deleted staff account is refused on the next page load because `requireStaff()` checks the database.
+- **`CHECKIN_EVENT_DAY_ONLY` is `false` by default** so check-in can be tested on any day. Set it to `true` for the real event.
+
+## Acceptance checklist
+
+Run on Nov 29, 2026, against the seed data, on a phone-sized screen (375 × 812).
+
+### Level 1
+
+| # | Check | Result |
 |---|---|---|
-| `organizer` | `CebuDev2026!` | Organizer |
+| 1 | Register for Cebu Dev Meetup 2026 on a phone-sized screen and see a ticket with a QR code | ✅ Pass |
+| 2 | Scan the QR with any phone QR app: it shows the same ticket code | ✅ Pass (decoded from a screenshot of the ticket page: `CDM-KCZVKQ`, same as shown) |
+| 3 | Refresh the browser, then find the ticket again with ticket code + email | ✅ Pass |
+| 4 | A wrong ticket code or wrong email shows "Ticket not found" and no details | ✅ Pass (both cases) |
+| 5 | Register the same email twice for one event: the second attempt is blocked | ✅ Pass ("This email is already registered for this event") |
+| 6 | Submit the form with a bad email and a 10-digit mobile number: both show errors | ✅ Pass (an error under each field) |
+| 7 | Open the seeded full event: it shows "Full" and the Register button is disabled | ✅ Pass (React Study Jam: "Full", "0 of 5 spots left", disabled button) |
+| 8 | Open a staff page while signed out: you are sent to the sign-in page | ✅ Pass (`/staff/check-in` and `/staff/events/…`) |
+| 9 | Check in a valid ticket: green "Checked in" with the name | ✅ Pass |
+| 10 | Check in the same ticket again: yellow "Already checked in" with the first time | ✅ Pass |
+| 11 | Enter a made-up code, and a real code from a different event: both show "Invalid ticket" | ✅ Pass (`CDM-999999` and `PYC-H9TQ2Z`) |
+| 12 | The attendee list shows correct registered and checked-in totals | ✅ Pass (3 / 30 registered, 1 / 3 checked in after the test above) |
 
-The password is stored as a bcrypt hash (cost 12) in `staff_users.password_hash`, never as plain text.
+### Level 2
 
-## Database setup
-
-1. Create a Supabase project.
-2. Run the files in `supabase/migrations/` in order (SQL Editor or `supabase db push`).
-3. Run `supabase/seed.sql` to load the demo data.
-4. Copy `.env.example` to `.env.local` and fill in the values.
-
-### Seed data
-
-| Event | Capacity | Seeded | Purpose |
-|---|---|---|---|
-| Cebu Dev Meetup 2026 (Dec 12) | 30 | 2 registered | Main demo event |
-| Cebu UX & Design Night (Jan 16) | 50 | 0 | Second event |
-| React Study Jam (Dec 19) | 5 | 5 registered | Shows **Full** |
-| Python Cebu Meetup (Nov 8) | 40 | 2 (1 checked in) | Shows **Ended** |
+Not started.
