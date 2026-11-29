@@ -35,7 +35,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </div>
         </header>
-        {children}
+        <div className="flex-1">{children}</div>
+        <footer className="border-t border-gray-200 bg-white">
+          <div className="mx-auto w-full max-w-2xl px-4 py-4 text-sm text-gray-500">
+            <Link href="/staff/login" className="hover:underline">
+              Staff sign-in
+            </Link>
+          </div>
+        </footer>
       </body>
     </html>
   );

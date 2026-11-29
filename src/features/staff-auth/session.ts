@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/shared/db/supabase";
@@ -34,8 +35,9 @@ export async function deleteSession() {
  * The real access check. Call it at the top of every staff page and staff server action.
  * proxy.ts only does a fast cookie check; this one also confirms the staff account still
  * exists in the database. Signed-out visitors are sent to the sign-in page.
+ * Wrapped in React cache() so the header and the page share one check per request.
  */
-export async function requireStaff(): Promise<Staff> {
+export const requireStaff = cache(async (): Promise<Staff> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const session = await verifySessionToken(token);
   if (!session) redirect("/staff/login");
@@ -48,4 +50,10 @@ export async function requireStaff(): Promise<Staff> {
 
   if (!data) redirect("/staff/login");
   return data as Staff;
+});
+
+/** For the sign-in page: true if a valid session cookie is present (no database call). */
+export async function hasValidSession(): Promise<boolean> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return (await verifySessionToken(token)) !== null;
 }
