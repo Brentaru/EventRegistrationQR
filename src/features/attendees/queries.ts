@@ -32,6 +32,8 @@ export type Registration = {
   /** Set when staff moved this person up from the waitlist. */
   promoted_at: string | null;
   promoted_by_name: string | null;
+  /** Every undone check-in for this registration, oldest first (from audit_logs). */
+  undos: { at: string; by: string }[];
 };
 
 const EVENT_COLUMNS = "id, title, venue, starts_at, ends_at, capacity, status, taken, checked_in, waitlisted";
@@ -60,7 +62,8 @@ export async function listRegistrations(eventId: string): Promise<Registration[]
         // registrations has several links to staff_users (checked_in_by, cancelled_by, promoted_by);
         // name the ones we mean.
         "canceller:staff_users!registrations_cancelled_by_fkey(name), " +
-        "promoter:staff_users!registrations_promoted_by_fkey(name)",
+        "promoter:staff_users!registrations_promoted_by_fkey(name), " +
+        "audit_logs(action, created_at, staff:staff_users(name))",
     )
     .eq("event_id", eventId)
     // Same order as the waitlist itself (promote_next): registration time, then id.
@@ -68,13 +71,18 @@ export async function listRegistrations(eventId: string): Promise<Registration[]
     .order("id");
   if (error) throw new Error(`Could not load registrations: ${error.message}`);
 
-  type Row = Omit<Registration, "cancelled_by_name" | "promoted_by_name"> & {
+  type Row = Omit<Registration, "cancelled_by_name" | "promoted_by_name" | "undos"> & {
     canceller: { name: string } | null;
     promoter: { name: string } | null;
+    audit_logs: { action: string; created_at: string; staff: { name: string } | null }[];
   };
-  return (data as unknown as Row[]).map(({ canceller, promoter, ...r }) => ({
+  return (data as unknown as Row[]).map(({ canceller, promoter, audit_logs, ...r }) => ({
     ...r,
     cancelled_by_name: canceller?.name ?? null,
     promoted_by_name: promoter?.name ?? null,
+    undos: audit_logs
+      .filter((l) => l.action === "undo_check_in")
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((l) => ({ at: l.created_at, by: l.staff?.name ?? "Unknown staff" })),
   }));
 }

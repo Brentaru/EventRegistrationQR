@@ -9,6 +9,8 @@ export type CheckInResult =
   | { kind: "already_checked_in"; fullName: string; ticketCode: string; at: string }
   | { kind: "invalid"; typed: string }
   | { kind: "waitlisted" | "cancelled" | "not_event_day"; ticketCode: string }
+  | { kind: "undone"; fullName: string; ticketCode: string }
+  | { kind: "undo_failed"; ticketCode: string }
   | { kind: "empty" }
   | { kind: "error" };
 
@@ -32,6 +34,8 @@ type DbResult = {
 export async function checkInTicket(eventId: string, prev: CheckInState, formData: FormData): Promise<CheckInState> {
   const staff = await requireStaff();
   const seq = prev.seq + 1; // lets the screen tell "same result again" from "no new result"
+
+  if (formData.get("intent") === "undo") return undoCheckIn(eventId, staff.id, seq, formData);
 
   const typed = String(formData.get("ticketCode") ?? "").trim();
   if (!typed) return { seq, result: { kind: "empty" } };
@@ -59,4 +63,29 @@ export async function checkInTicket(eventId: string, prev: CheckInState, formDat
     default:
       return { seq, result: { kind: r.result, ticketCode: r.ticket_code! } };
   }
+}
+
+/**
+ * The Undo button on a result card posts to the same action with intent=undo, so the card
+ * below the code box simply shows the undo result next. undo_check_in locks the ticket row,
+ * resets it to Confirmed and writes who undid it to audit_logs, all in one transaction.
+ */
+async function undoCheckIn(eventId: string, staffId: string, seq: number, formData: FormData): Promise<CheckInState> {
+  const ticketCode = String(formData.get("ticketCode") ?? "").trim().toUpperCase();
+  if (!ticketCode || !UUID.test(eventId)) return { seq, result: { kind: "undo_failed", ticketCode } };
+
+  const { data, error } = await db.rpc("undo_check_in", {
+    p_ticket_code: ticketCode,
+    p_event_id: eventId,
+    p_staff_id: staffId,
+  });
+  if (error) {
+    console.error("undo_check_in failed:", error.message);
+    return { seq, result: { kind: "error" } };
+  }
+
+  const r = data as { result: "undone" | "not_found" | "not_checked_in"; full_name?: string };
+  return r.result === "undone"
+    ? { seq, result: { kind: "undone", fullName: r.full_name!, ticketCode } }
+    : { seq, result: { kind: "undo_failed", ticketCode } };
 }

@@ -65,3 +65,32 @@ export async function promoteNext(eventId: string): Promise<PromoteState> {
       return { error: "Event not found." };
   }
 }
+
+export type UndoState = { error?: string };
+
+/**
+ * Staff undo a check-in from the attendee list (a wrong scan). undo_check_in locks the ticket
+ * row, puts it back to Confirmed and records who did it in audit_logs.
+ */
+export async function undoCheckIn(eventId: string, ticketCode: string): Promise<UndoState> {
+  const staff = await requireStaff();
+
+  const { data, error } = await db.rpc("undo_check_in", {
+    p_ticket_code: ticketCode,
+    p_event_id: eventId,
+    p_staff_id: staff.id,
+  });
+  if (error) {
+    console.error("undo_check_in failed:", error.message);
+    return { error: "Something went wrong. Please try again." };
+  }
+
+  switch ((data as { result: string }).result) {
+    case "undone":
+      redirect(`/staff/events/${eventId}?undone=${encodeURIComponent(ticketCode)}`);
+    case "not_checked_in":
+      return { error: "This ticket isn't checked in any more." };
+    default:
+      return { error: "Registration not found for this event." };
+  }
+}

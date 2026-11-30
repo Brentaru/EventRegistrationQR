@@ -7,6 +7,7 @@ import { attendeeTotals, matchesSearch, waitlistOrder } from "../totals";
 import { CancelRegistrationButton } from "./CancelRegistrationButton";
 import { EventStatusBadge } from "./EventStatusBadge";
 import { PromoteButton } from "./PromoteButton";
+import { UndoCheckInButton } from "./UndoCheckInButton";
 
 const STATUS: Record<Registration["status"], { label: string; className: string }> = {
   confirmed: { label: "Not checked in", className: "bg-gray-100 text-gray-800 ring-gray-500/20" },
@@ -35,6 +36,15 @@ function PromotedNote({ row }: { row: Registration }) {
       {row.promoted_by_name && ` by ${row.promoted_by_name}`}
     </p>
   );
+}
+
+/** Each undone check-in, from the audit log: who and when. */
+function UndoNotes({ row }: { row: Registration }) {
+  return row.undos.map((u) => (
+    <p key={u.at} className="mt-1 text-xs text-gray-600">
+      Check-in undone {formatDateTime(u.at)} by {u.by}
+    </p>
+  ));
 }
 
 /** Who is waiting, and the Promote button when a spot is free. */
@@ -84,13 +94,18 @@ function CancelledNote({ row }: { row: Registration }) {
   );
 }
 
-/** Cancel button for Confirmed and Waitlisted; checked-in rows say why they can't be cancelled. */
+/** Cancel for Confirmed and Waitlisted; checked-in rows get Undo check-in and say why they can't be cancelled. */
 function RowAction({ eventId, row }: { eventId: string; row: Registration }) {
   if (row.status === "confirmed" || row.status === "waitlisted") {
     return <CancelRegistrationButton eventId={eventId} ticketCode={row.ticket_code} name={row.full_name} />;
   }
   if (row.status === "checked_in") {
-    return <p className="text-xs text-gray-500">Checked in: can&apos;t be cancelled</p>;
+    return (
+      <div className="space-y-1">
+        <UndoCheckInButton eventId={eventId} ticketCode={row.ticket_code} name={row.full_name} />
+        <p className="text-xs text-gray-500">Checked in: can&apos;t be cancelled</p>
+      </div>
+    );
   }
   return null;
 }
@@ -106,9 +121,16 @@ function Stat({ label, value, of }: { label: string; value: number; of: number }
   );
 }
 
-type Props = { eventId: string; q: string; saved?: "created" | "updated"; cancelled?: string; promoted?: string };
+type Props = {
+  eventId: string;
+  q: string;
+  saved?: "created" | "updated";
+  cancelled?: string;
+  promoted?: string;
+  undone?: string;
+};
 
-export async function AttendeeList({ eventId, q, saved, cancelled, promoted }: Props) {
+export async function AttendeeList({ eventId, q, saved, cancelled, promoted, undone }: Props) {
   const staff = await requireStaff(); // the real access check: this page shows emails and mobile numbers
   const event = await getStaffEvent(eventId);
   if (!event) notFound();
@@ -120,6 +142,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted }: P
   const waitlist = waitlistOrder(rows);
   const positionOf = new Map(waitlist.map((r, i) => [r.id, i + 1]));
   const promotedRow = promoted ? rows.find((r) => r.ticket_code === promoted) : undefined;
+  const undoneRow = undone ? rows.find((r) => r.ticket_code === undone) : undefined;
 
   return (
     <div className="space-y-5">
@@ -133,6 +156,13 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted }: P
         <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
           <span aria-hidden="true">✓ </span>
           Registration <span className="font-mono">{cancelled}</span> cancelled. Its spot is free again.
+        </p>
+      )}
+      {undoneRow && (
+        <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm font-semibold text-blue-950">
+          <span aria-hidden="true">↺ </span>
+          Check-in undone for {undoneRow.full_name} (<span className="font-mono">{undoneRow.ticket_code}</span>). The
+          ticket can be checked in again, and the undo is recorded on their row.
         </p>
       )}
       {promotedRow && (
@@ -240,6 +270,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted }: P
                 </dl>
                 <CancelledNote row={r} />
                 <PromotedNote row={r} />
+                <UndoNotes row={r} />
                 <div className="mt-3">
                   <RowAction eventId={event.id} row={r} />
                 </div>
@@ -278,6 +309,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted }: P
                       )}
                       <CancelledNote row={r} />
                       <PromotedNote row={r} />
+                      <UndoNotes row={r} />
                     </td>
                     <td className="px-4 py-3">
                       <RowAction eventId={event.id} row={r} />

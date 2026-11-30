@@ -8,8 +8,10 @@ type Look = { box: string; icon: string; headline: string };
 const GREEN: Look = { box: "border-emerald-600 bg-emerald-50 text-emerald-900", icon: "✓", headline: "Checked in" };
 const YELLOW: Look = { box: "border-amber-500 bg-amber-50 text-amber-950", icon: "!", headline: "Already checked in" };
 const RED = (headline: string): Look => ({ box: "border-red-600 bg-red-50 text-red-900", icon: "✕", headline });
+const UNDONE: Look = { box: "border-blue-600 bg-blue-50 text-blue-950", icon: "↺", headline: "Check-in undone" };
 
-export function ResultCard({ result }: { result: CheckInResult }) {
+/** `action`: an optional control under the result (the Undo button on Checked in results). */
+export function ResultCard({ result, action }: { result: CheckInResult; action?: React.ReactNode }) {
   if (result.kind === "empty") {
     return <p className="text-sm font-medium text-red-700">⚠ Enter or scan a ticket code.</p>;
   }
@@ -73,6 +75,25 @@ export function ResultCard({ result }: { result: CheckInResult }) {
         </>
       );
       break;
+    case "undone":
+      look = UNDONE;
+      body = (
+        <>
+          <p className="text-2xl font-bold">{result.fullName}</p>
+          <p className="font-mono">{result.ticketCode}</p>
+          <p className="mt-1">Back to &ldquo;Not checked in&rdquo;. The ticket can be checked in again. This undo is recorded.</p>
+        </>
+      );
+      break;
+    case "undo_failed":
+      look = RED("Could not undo");
+      body = (
+        <>
+          <p className="font-mono">{result.ticketCode}</p>
+          <p className="mt-1">This ticket isn&apos;t checked in for this event, so there is nothing to undo.</p>
+        </>
+      );
+      break;
     case "error":
       look = RED("Could not check in");
       body = <p>Something went wrong. Please try again.</p>;
@@ -90,6 +111,7 @@ export function ResultCard({ result }: { result: CheckInResult }) {
       <div className="min-w-0">
         <p className="text-sm font-bold uppercase tracking-wide">{look.headline}</p>
         {body}
+        {action && <div className="mt-3">{action}</div>}
       </div>
     </div>
   );

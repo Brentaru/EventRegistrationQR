@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { checkInTicket, type CheckInState } from "../actions";
 import { ResultCard } from "./ResultCard";
+import { UndoCheckInControl } from "./UndoCheckInControl";
 
 /**
  * The code box. Works with typing, and with a USB or phone QR scanner that "types" the code
@@ -50,7 +51,21 @@ export function CheckInForm({ eventId }: { eventId: string }) {
 
       {/* key makes the card re-appear even when two scans give the same result */}
       <div aria-live="assertive" key={state.seq}>
-        {state.result && <ResultCard result={state.result} />}
+        {state.result && (
+          <ResultCard
+            result={state.result}
+            action={
+              state.result.kind === "checked_in" || state.result.kind === "already_checked_in" ? (
+                <UndoCheckInControl
+                  formAction={formAction}
+                  pending={pending}
+                  ticketCode={state.result.ticketCode}
+                  name={state.result.fullName}
+                />
+              ) : undefined
+            }
+          />
+        )}
       </div>
     </div>
   );

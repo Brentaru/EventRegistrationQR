@@ -56,7 +56,8 @@ In the Supabase dashboard, open **SQL Editor** and run these files in order:
 3. `supabase/migrations/20261130000000_event_management.sql`: unique ticket prefixes and the `save_event` function
 4. `supabase/migrations/20261201000000_cancel_registration.sql`: who cancelled and when, and the `cancel_registration` function
 5. `supabase/migrations/20261202000000_waitlist.sql`: the waitlist option in `register_attendee`, plus `promote_next` and `waitlist_position`
-6. `supabase/seed.sql`: demo events, registrations and the staff accounts (safe to run again)
+6. `supabase/migrations/20261203000000_undo_check_in.sql`: the `audit_logs` table and the `undo_check_in` function
+7. `supabase/seed.sql`: demo events, registrations and the staff accounts (safe to run again)
 
 With the Supabase CLI instead: `supabase db push`, then run `seed.sql`.
 
@@ -98,9 +99,11 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
   - ! **Already checked in** (yellow) with the first check-in time
   - ✕ **Invalid ticket** (red) for unknown codes or codes from another event
   - ✕ **On waitlist — not confirmed** and ✕ **Cancelled** (red), both with "Do not let them in"
+  - **Undo check-in** on Checked in and Already checked in results, for a wrong scan (with an "Are you sure?" step). The card then shows ↺ **Check-in undone**, and the ticket can be checked in again.
 - **Events** (`/staff/events`, Organizer only for changes): create (`/staff/events/new`) and edit (`/staff/events/[id]/edit`) title, ticket prefix, description, venue, date, start and end time (Cebu time), capacity and status (**Draft**, **Published**, **Closed**). Draft and Closed events are hidden from attendees; Closed events take no new registrations, but existing tickets still open and still check in at the door.
 - **Cancel any registration** from the attendee list, with an "Are you sure?" step. The list shows when each cancellation happened and who did it (a staff name, or "the attendee"). Checked-in registrations can't be cancelled.
 - **Promote from the waitlist** on the attendee list: a waitlist panel shows who is next in line. When a spot is free, **Promote {name}** (with an "Are you sure?" step) moves that person to Confirmed; otherwise it explains that a cancel or a higher capacity is needed first. Waitlisted rows show their place (**Waitlisted #1**), and promoted rows show when and by whom.
+- **Undo check-in** on checked-in rows of the attendee list too. Every undo is written to an audit log, and the row shows "Check-in undone {time} by {staff name}" for each one.
 - **Attendee lists** (`/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. Cards on phones, a table on wider screens.
 
 ## How the rules are enforced
@@ -129,6 +132,8 @@ Every rule is checked on the server. The disabled button and form messages are o
 | Waitlisted tickets don't get in | No QR code on the ticket page, and `check_in_ticket()` returns `waitlisted` |
 | Promote takes the first in line, only into a free spot | `promote_next()` locks the event row (the same lock as `register_attendee()`), re-counts Confirmed + Checked in, then takes the oldest waitlisted registration (`registered_at`, then `id`). Two staff pressing Promote at once can't overfill the event |
 | Place in line matches who Promote picks | `waitlist_position()` and the attendee list use the same order as `promote_next()` |
+| Undo check-in puts the ticket back to Confirmed | `undo_check_in()` locks the ticket row (like `check_in_ticket()`), refuses tickets that aren't checked in or belong to another event, and clears the check-in |
+| Every undo is recorded | `undo_check_in()` writes who undid it, when, and the check-in it removed to `audit_logs`, in the same transaction as the status change |
 | Only Organizers manage events | `requireOrganizer()` in the event pages and the save action |
 | Passwords hashed | bcrypt (cost 12); unknown usernames are compared against a dummy hash so timing doesn't reveal valid usernames |
 | No SQL built from user input | All database access goes through the Supabase client or parameterized database functions |
@@ -164,10 +169,22 @@ created_at    timestamptz   ends_at      timestamptz      status         confirm
                             status       draft |          registered_at  timestamptz
                                          published |      checked_in_at  timestamptz
                                          closed           checked_in_by  uuid → staff_users.id
-                            created_at   timestamptz
+                            created_at   timestamptz      cancelled_at   timestamptz
+                                                          cancelled_by   uuid → staff_users.id (null = attendee)
+                                                          promoted_at    timestamptz
+                                                          promoted_by    uuid → staff_users.id
+
+audit_logs
+──────────
+id              bigint PK
+action          undo_check_in
+registration_id uuid → registrations.id
+staff_id        uuid → staff_users.id
+details         jsonb (the check-in that was undone: time and staff)
+created_at      timestamptz
 ```
 
-- **`event_summaries`** (view): every event plus `taken` (Confirmed + Checked in) and `checked_in` counts.
+- **`event_summaries`** (view): every event plus `taken` (Confirmed + Checked in), `checked_in` and `waitlisted` counts.
 - **Constraints:** `ends_at > starts_at`, `capacity ≥ 1`, lower-case email, mobile format, unique ticket code, one active registration per email per event.
 - **Times** are `timestamptz` (an exact moment in time). Seed data is written in `+08:00`, and every screen formats times in `Asia/Manila`, whatever the server's or the phone's own time zone.
 
@@ -183,13 +200,13 @@ src/
     registration/   02 Registration form
     tickets/        03 Ticket page, QR code, ticket lookup
     staff-auth/     04 Staff sign-in, session cookie
-    check-in/       05 Check-in screen
+    check-in/       05 Check-in screen (11 undo check-in)
     attendees/      06 Attendee list (09 staff cancel, 08 waitlist promote)
     event-management/ 07 Create, edit and close events
   shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links.
   proxy.ts        Fast sign-in check that sends signed-out visitors away from /staff pages.
 supabase/
-  migrations/     Tables, constraints and the register/check-in database functions.
+  migrations/     Tables, constraints and the database functions that enforce the rules.
   seed.sql        Demo events, registrations and staff accounts.
 ```
 
@@ -206,7 +223,7 @@ Inside a slice:
 
 ## Known limitations
 
-- **Level 2 in progress:** event management, cancellation and the waitlist are done; the staff dashboard, CSV export and undo check-in are next.
+- **Level 2 in progress:** event management, cancellation, the waitlist and undo check-in are done; the staff dashboard and CSV export are next.
 - **No automatic promotion or emails.** Staff promote people by hand, and a promoted person sees it the next time they open their ticket page (there is no email or SMS).
 - **Events are one day long.** The form takes one date with a start and end time, as in the brief; events that run past midnight aren't supported.
 - **No camera scanning yet** (Level 3). Check-in works by typing or with a USB/phone scanner that types the code.
@@ -249,5 +266,5 @@ Level 1 run on Nov 29, 2026; Level 2 checks on Nov 30, 2026. All against the see
 | 6 | Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled" | ✅ Pass (`CDM-7K3P9Q` cancelled by the attendee: 28 → 29 of 30 spots left; `CDM-X8N4WE` cancelled by staff scans as red "Cancelled") |
 | 7 | Promote the first waitlisted person: they now check in successfully | ✅ Pass (with no spot free, Promote isn't offered; after cancelling `RSJ-4H7KQ2`, **Promote Nico Fernandez** confirmed `RSJ-6QJM4P`, the rest moved up to #1 and #2, and the scan showed green "Checked in") |
 | 8 | Try to cancel a checked-in registration: blocked | ✅ Pass (`PYC-3VJ6MA`: the list shows "Checked in: can't be cancelled", and `cancel_registration()` returns `checked_in`) |
-| 9 | Undo a check-in: the ticket can be checked in again, and the undo is recorded | ⏳ Not built yet |
+| 9 | Undo a check-in: the ticket can be checked in again, and the undo is recorded | ✅ Pass (as door staff, `CDM-7K3P9Q`: Undo on the green card showed "Check-in undone", the next scan was green "Checked in" again, not "Already"; Undo from the attendee list too. The row lists both undos with time and "Demo Door Staff", and `audit_logs` has both entries with the removed check-in) |
 | 10 | Dashboard counts match the attendee list. CSV export opens correctly in Excel | ⏳ Not built yet |
