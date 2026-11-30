@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, type ReactNode } from "react";
 import { saveEvent, type EventFormState } from "../actions";
 import type { EventField, EventFormValues } from "../schema";
+import { ui } from "@/shared/ui/classes";
 
 const EMPTY: EventFormValues = {
   title: "",
@@ -23,10 +24,7 @@ const STATUS_OPTIONS = [
   { value: "closed", label: "Closed", hint: "Hidden and no new registrations. Tickets still work at the door." },
 ] as const;
 
-const inputClass = (error?: string) =>
-  `block w-full rounded-lg border bg-white px-3 py-2.5 text-base shadow-sm focus:outline-2 focus:outline-offset-1 ${
-    error ? "border-red-600 focus:outline-red-600" : "border-gray-300 focus:outline-blue-600"
-  }`;
+const inputClass = (error?: string) => (error ? ui.inputError : ui.input);
 
 type FieldShellProps = {
   name: EventField;
@@ -42,11 +40,11 @@ function FieldShell({ name, label, hint, error, children }: FieldShellProps) {
   const errorId = error ? `${name}-error` : undefined;
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-sm font-semibold text-gray-800">
+      <label htmlFor={name} className={ui.label}>
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mb-1 text-sm text-gray-600">
+        <p id={hintId} className={ui.hint}>
           {hint}
         </p>
       )}
@@ -88,7 +86,7 @@ export function EventForm({ eventId, initial = EMPTY, prefixLocked = false, take
     // noValidate: show our own clear messages next to each field instead of the browser's pop-ups.
     <form action={formAction} noValidate className="space-y-5">
       {state.message && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">
           {state.message}
         </p>
       )}
@@ -109,7 +107,7 @@ export function EventForm({ eventId, initial = EMPTY, prefixLocked = false, take
         {(aria) => (
           <input id="codePrefix" name="codePrefix" type="text" key={v.codePrefix} defaultValue={v.codePrefix}
             readOnly={prefixLocked} maxLength={5} autoCapitalize="characters" autoComplete="off" placeholder="CDM"
-            className={`${inputClass(err.codePrefix)} max-w-32 font-mono uppercase read-only:bg-gray-100 read-only:text-gray-600`}
+            className={`${inputClass(err.codePrefix)} max-w-32 font-mono uppercase read-only:bg-slate-100 read-only:text-slate-600`}
             {...aria} />
         )}
       </FieldShell>
@@ -129,7 +127,7 @@ export function EventForm({ eventId, initial = EMPTY, prefixLocked = false, take
       </FieldShell>
 
       <fieldset className="space-y-3">
-        <legend className="mb-1 text-sm font-semibold text-gray-800">When (Cebu time)</legend>
+        <legend className="mb-1 text-sm font-bold uppercase tracking-[0.1em] text-slate-500">When (Cebu time)</legend>
         <FieldShell name="date" label="Date" error={err.date}>
           {(aria) => (
             <input id="date" name="date" type="date" key={v.date} defaultValue={v.date}
@@ -165,15 +163,15 @@ export function EventForm({ eventId, initial = EMPTY, prefixLocked = false, take
       </FieldShell>
 
       <fieldset aria-describedby={err.status ? "status-error" : undefined}>
-        <legend className="mb-2 text-sm font-semibold text-gray-800">Status</legend>
+        <legend className="mb-2 text-sm font-bold uppercase tracking-[0.1em] text-slate-500">Status</legend>
         <div className="space-y-2" key={v.status}>
           {STATUS_OPTIONS.map((o) => (
             <label key={o.value}
-              className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-300 bg-white p-3 has-checked:border-blue-600 has-checked:bg-blue-50">
-              <input type="radio" name="status" value={o.value} defaultChecked={v.status === o.value} className="mt-1 size-4" />
+              className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-300 bg-white p-3.5 transition hover:border-brand-300 has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-600">
+              <input type="radio" name="status" value={o.value} defaultChecked={v.status === o.value} className="mt-1 size-4 accent-brand-600" />
               <span>
                 <span className="block font-semibold">{o.label}</span>
-                <span className="block text-sm text-gray-600">{o.hint}</span>
+                <span className="block text-sm text-slate-600">{o.hint}</span>
               </span>
             </label>
           ))}
@@ -187,11 +185,11 @@ export function EventForm({ eventId, initial = EMPTY, prefixLocked = false, take
       </fieldset>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
-        <Link href={cancelHref} className="rounded-lg px-4 py-3 text-center font-semibold text-gray-700 hover:bg-gray-100">
+        <Link href={cancelHref} className="rounded-xl px-4 py-3 text-center font-semibold text-slate-700 hover:bg-slate-100">
           Cancel
         </Link>
         <button type="submit" disabled={pending}
-          className="rounded-lg bg-blue-600 px-5 py-3 text-base font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:bg-blue-400 sm:ml-auto">
+          className={`sm:ml-auto ${ui.btnPrimary}`}>
           {pending ? "Saving…" : creating ? "Create event" : "Save changes"}
         </button>
       </div>

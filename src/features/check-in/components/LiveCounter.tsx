@@ -42,13 +42,13 @@ export function LiveCounter({ eventId, initial, fromAction }: {
   const pct = counts.expected > 0 ? Math.round((counts.checkedIn / counts.expected) * 100) : 0;
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-      <p className="text-2xl font-bold tabular-nums">
-        {counts.checkedIn} <span className="text-lg font-semibold text-gray-500">/ {counts.expected}</span>{" "}
-        <span className="text-base font-semibold text-gray-700">checked in</span>
+    <div className="rounded-xl bg-canvas px-4 py-3">
+      <p className="font-display text-3xl font-bold tabular-nums text-ink">
+        {counts.checkedIn} <span className="text-xl font-semibold text-slate-400">/ {counts.expected}</span>{" "}
+        <span className="font-sans text-base font-semibold text-slate-600">checked in</span>
       </p>
       <div
-        className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200"
+        className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200"
         role="progressbar"
         aria-label="Checked in"
         aria-valuemin={0}

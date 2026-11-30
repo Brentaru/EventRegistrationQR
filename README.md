@@ -1,6 +1,6 @@
-# Event Registration with QR Check-in
+# QuickCheck: Event Registration with QR Check-in
 
-A web app where an organizer's events have a set capacity, attendees register and get a QR code ticket, and door staff check people in by scanning or typing the ticket code.
+**QuickCheck** is a web app where an organizer's events have a set capacity, attendees register and get a QR code ticket, and door staff check people in by scanning or typing the ticket code.
 
 | | |
 |---|---|
@@ -13,6 +13,7 @@ A web app where an organizer's events have a set capacity, attendees register an
 - [Run it locally](#run-it-locally)
 - [Demo staff login](#demo-staff-login)
 - [Features](#features)
+- [Design](#design)
 - [How the rules are enforced](#how-the-rules-are-enforced)
 - [Data model](#data-model)
 - [Project structure](#project-structure)
@@ -94,7 +95,7 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 - **Cancel a registration** from the ticket page ("Can't make it?"): the attendee types their registration email to confirm, so a forwarded ticket link alone can't cancel anyone. The ticket then shows "Cancelled", loses its QR code, and the spot is free again. The same email can register again later.
 
 ### Staff (sign-in required)
-- **Staff home** (`/staff`): who is signed in, and sign-out.
+- **Staff home** (`/staff`): who is signed in, sign-out, and shortcuts. Every staff page has tabs for Home, Check-in, Dashboard and Events.
 - **Dashboard** (`/staff/dashboard`): one card per upcoming or current event with capacity (and spots left), confirmed (includes checked in), checked in, waitlisted, cancelled and no-shows (confirmed but not checked in; shown as "–" until the event starts). **Show past events** adds the events that have ended. Each card links to the attendee list, the check-in screen and the CSV export.
 - **CSV export** (`/staff/events/[id]/export`, also a button on the attendee list): every registration of one event with name, email, mobile, ticket code, status, waitlist position and the registered / checked-in / cancelled / promoted times in Cebu time. Made for Excel: UTF-8 with a byte order mark (so "Peña" stays "Peña"), mobiles keep their leading 0, times open as real dates, and cells that start with `=`, `+`, `-` or `@` are escaped so Excel never runs them as formulas.
 - **Check-in** (`/staff/check-in`): choose an event, then type or scan a code (works with USB/phone scanners that type the code and press Enter). Results:
@@ -109,6 +110,22 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 - **Promote from the waitlist** on the attendee list: a waitlist panel shows who is next in line. When a spot is free, **Promote {name}** (with an "Are you sure?" step) moves that person to Confirmed; otherwise it explains that a cancel or a higher capacity is needed first. Waitlisted rows show their place (**Waitlisted #1**), and promoted rows show when and by whom.
 - **Undo check-in** on checked-in rows of the attendee list too. Every undo is written to an audit log, and the row shows "Check-in undone {time} by {staff name}" for each one.
 - **Attendee lists** (`/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. Cards on phones, a table on wider screens.
+
+## Design
+
+The look follows the QuickCheck logo. All colours are set once in `src/app/globals.css` (Tailwind `@theme`), so every page uses the same named colours instead of raw values.
+
+| Name | Colour | Used for |
+|---|---|---|
+| `brand` | `#11506A` (the "Quick" blue) | Main buttons, links, headers, the ticket top |
+| `accent` | `#F77B13` (the "Check" orange) | Highlights, the date tile, the QR scan corners, step icons. Orange text uses the darker `accent-700` so it stays readable |
+| `ink` | `#142433` (the QR navy) | Body text |
+| `canvas` | `#F6F4F0` | Page background |
+| Status | green / amber / red | Checked in / Already checked in, waitlist / Invalid, cancelled. Never colour alone: every status also has a word and an icon |
+
+- **Fonts:** Poppins for headings (the logo's geometric letters), Geist for everything else.
+- **Shared pieces** in `src/shared/ui/`: the logo and favicon mark, button / input / card styles (`classes.ts`), small line icons, the date tile, and the staff tab bar.
+- **Mobile first:** every screen was designed at 375 px wide first, then checked on desktop. The check-in result shows a full-width coloured banner with the headline in large type, so door staff can read it at arm's length.
 
 ## How the rules are enforced
 
@@ -208,7 +225,8 @@ src/
     attendees/      06 Attendee list (09 staff cancel, 08 waitlist promote)
     event-management/ 07 Create, edit and close events
     dashboard/      10 Staff dashboard and CSV export
-  shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links.
+  shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links,
+                  and ui/ (logo, shared styles, icons, date tile, staff tabs).
   proxy.ts        Fast sign-in check that sends signed-out visitors away from /staff pages.
 supabase/
   migrations/     Tables, constraints and the database functions that enforce the rules.
@@ -241,7 +259,7 @@ Inside a slice:
 
 ## Acceptance checklist
 
-All 22 checks re-run together on Nov 30, 2026, after Level 2 was finished, against the seed data on a phone-sized screen (375 × 812). The production build, TypeScript and ESLint pass.
+All 22 checks re-run together on Nov 30, 2026, after Level 2 was finished, and again after the QuickCheck redesign, against the seed data on a phone-sized screen (375 × 812). The production build, TypeScript and ESLint pass.
 
 ### Level 1
 

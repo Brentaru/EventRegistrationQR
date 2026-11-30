@@ -35,14 +35,14 @@ export function UndoCheckInControl({ formAction, pending, ticketCode, name }: Pr
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-gray-800 disabled:cursor-wait disabled:bg-gray-500"
+          className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-wait disabled:bg-brand-400"
         >
           {pending ? "Undoing…" : "Yes, undo"}
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-900 hover:bg-gray-50"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
         >
           Keep it
         </button>

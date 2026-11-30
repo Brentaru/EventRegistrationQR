@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireOrganizer } from "@/features/staff-auth/session";
 import { getEditableEvent } from "../queries";
 import { EventForm } from "./EventForm";
+import { ui } from "@/shared/ui/classes";
 
 /** The "New event" screen. requireOrganizer() is the real access check for this page. */
 export async function NewEventEditor() {
@@ -9,10 +10,12 @@ export async function NewEventEditor() {
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">New event</h1>
-      <p className="mb-6 text-gray-600">
+      <p className="mb-6 text-slate-600">
         Start it as a Draft if you&apos;re not ready. Attendees only see Published events.
       </p>
-      <EventForm eventId={null} cancelHref="/staff/events" />
+      <div className={`p-5 sm:p-7 ${ui.card}`}>
+        <EventForm eventId={null} cancelHref="/staff/events" />
+      </div>
     </>
   );
 }
@@ -26,14 +29,16 @@ export async function EditEventEditor({ id }: { id: string }) {
   return (
     <>
       <h1 className="mb-1 text-2xl font-bold">Edit event</h1>
-      <p className="mb-6 text-gray-600">{event.title}</p>
-      <EventForm
-        eventId={event.id}
-        initial={event.values}
-        prefixLocked={event.hasRegistrations}
-        taken={event.taken}
-        cancelHref={`/staff/events/${event.id}`}
-      />
+      <p className="mb-6 text-slate-600">{event.title}</p>
+      <div className={`p-5 sm:p-7 ${ui.card}`}>
+        <EventForm
+          eventId={event.id}
+          initial={event.values}
+          prefixLocked={event.hasRegistrations}
+          taken={event.taken}
+          cancelHref={`/staff/events/${event.id}`}
+        />
+      </div>
     </>
   );
 }

@@ -10,7 +10,7 @@ import { PromoteButton } from "./PromoteButton";
 import { UndoCheckInButton } from "./UndoCheckInButton";
 
 const STATUS: Record<Registration["status"], { label: string; className: string }> = {
-  confirmed: { label: "Not checked in", className: "bg-gray-100 text-gray-800 ring-gray-500/20" },
+  confirmed: { label: "Not checked in", className: "bg-slate-100 text-slate-800 ring-slate-500/20" },
   checked_in: { label: "Checked in", className: "bg-emerald-50 text-emerald-800 ring-emerald-600/20" },
   waitlisted: { label: "Waitlisted", className: "bg-amber-50 text-amber-900 ring-amber-600/30" },
   cancelled: { label: "Cancelled", className: "bg-red-50 text-red-800 ring-red-600/20" },
@@ -31,7 +31,7 @@ function StatusBadge({ row, position }: { row: Registration; position?: number }
 function PromotedNote({ row }: { row: Registration }) {
   if (!row.promoted_at) return null;
   return (
-    <p className="mt-1 text-xs text-gray-600">
+    <p className="mt-1 text-xs text-slate-600">
       Promoted from waitlist {formatDateTime(row.promoted_at)}
       {row.promoted_by_name && ` by ${row.promoted_by_name}`}
     </p>
@@ -41,7 +41,7 @@ function PromotedNote({ row }: { row: Registration }) {
 /** Each undone check-in, from the audit log: who and when. */
 function UndoNotes({ row }: { row: Registration }) {
   return row.undos.map((u) => (
-    <p key={u.at} className="mt-1 text-xs text-gray-600">
+    <p key={u.at} className="mt-1 text-xs text-slate-600">
       Check-in undone {formatDateTime(u.at)} by {u.by}
     </p>
   ));
@@ -67,7 +67,7 @@ function WaitlistPanel({ eventId, waitlist, spotsFree, ended }: {
       </p>
       <div className="mt-3">
         {ended ? (
-          <p className="text-sm text-gray-700">The event has ended, so no one can be promoted.</p>
+          <p className="text-sm text-slate-700">The event has ended, so no one can be promoted.</p>
         ) : spotsFree > 0 ? (
           <>
             <p className="mb-2 text-sm font-semibold text-emerald-800">
@@ -76,7 +76,7 @@ function WaitlistPanel({ eventId, waitlist, spotsFree, ended }: {
             <PromoteButton eventId={eventId} name={next.full_name} />
           </>
         ) : (
-          <p className="text-sm text-gray-700">
+          <p className="text-sm text-slate-700">
             No free spot. Once someone cancels or the capacity goes up, you can promote the next person here.
           </p>
         )}
@@ -88,7 +88,7 @@ function WaitlistPanel({ eventId, waitlist, spotsFree, ended }: {
 function CancelledNote({ row }: { row: Registration }) {
   if (row.status !== "cancelled" || !row.cancelled_at) return null;
   return (
-    <p className="mt-1 text-xs text-gray-600">
+    <p className="mt-1 text-xs text-slate-600">
       Cancelled {formatDateTime(row.cancelled_at)} by {row.cancelled_by_name ?? "the attendee"}
     </p>
   );
@@ -103,7 +103,7 @@ function RowAction({ eventId, row }: { eventId: string; row: Registration }) {
     return (
       <div className="space-y-1">
         <UndoCheckInButton eventId={eventId} ticketCode={row.ticket_code} name={row.full_name} />
-        <p className="text-xs text-gray-500">Checked in: can&apos;t be cancelled</p>
+        <p className="text-xs text-slate-500">Checked in: can&apos;t be cancelled</p>
       </div>
     );
   }
@@ -112,10 +112,10 @@ function RowAction({ eventId, row }: { eventId: string; row: Registration }) {
 
 function Stat({ label, value, of }: { label: string; value: number; of: number }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-      <p className="text-sm font-medium text-gray-600">{label}</p>
-      <p className="text-2xl font-bold">
-        {value} <span className="text-base font-medium text-gray-500">/ {of}</span>
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/5">
+      <p className="text-sm font-medium text-slate-600">{label}</p>
+      <p className="mt-1 font-display text-3xl font-bold text-ink">
+        {value} <span className="text-lg font-semibold text-slate-400">/ {of}</span>
       </p>
     </div>
   );
@@ -159,7 +159,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
         </p>
       )}
       {undoneRow && (
-        <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm font-semibold text-blue-950">
+        <p role="status" className="rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm font-semibold text-brand-950">
           <span aria-hidden="true">↺ </span>
           Check-in undone for {undoneRow.full_name} (<span className="font-mono">{undoneRow.ticket_code}</span>). The
           ticket can be checked in again, and the undo is recorded on their row.
@@ -183,21 +183,21 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
             {/* A plain link: the route sends the file as a download. */}
             <a
               href={`/staff/events/${event.id}/export`}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50"
             >
               Export CSV
             </a>
             {staff.role === "organizer" && (
               <Link
                 href={`/staff/events/${event.id}/edit`}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50"
               >
                 Edit event
               </Link>
             )}
           </div>
         </div>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-slate-600">
           {formatDate(event.starts_at)} · {formatTimeRange(event.starts_at, event.ends_at)} (Cebu time) · {event.venue}
         </p>
       </div>
@@ -226,18 +226,18 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
           defaultValue={q}
           placeholder="Search name or ticket code"
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-base shadow-sm focus:outline-2 focus:outline-offset-1 focus:outline-blue-600"
+          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base shadow-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
         />
-        <button type="submit" className="shrink-0 rounded-lg bg-gray-900 px-4 py-2.5 font-semibold text-white hover:bg-gray-800">
+        <button type="submit" className="shrink-0 rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700">
           Search
         </button>
       </form>
 
-      <p className="text-sm text-gray-600" aria-live="polite">
+      <p className="text-sm text-slate-600" aria-live="polite">
         {searching ? (
           <>
             {shown.length} of {rows.length} {rows.length === 1 ? "registration" : "registrations"} match &ldquo;{q.trim()}&rdquo;.{" "}
-            <Link href={`/staff/events/${event.id}`} className="font-medium text-blue-700 hover:underline">
+            <Link href={`/staff/events/${event.id}`} className="font-medium text-brand-700 hover:underline">
               Clear search
             </Link>
           </>
@@ -249,7 +249,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
       </p>
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-600">
+        <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-slate-600">
           {searching ? "No one matches that search." : "No one has registered yet."}
         </p>
       ) : (
@@ -257,22 +257,22 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
           {/* Phones: one card per person */}
           <ul className="space-y-3 md:hidden">
             {shown.map((r) => (
-              <li key={r.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+              <li key={r.id} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-semibold">{r.full_name}</p>
                   <StatusBadge row={r} position={positionOf.get(r.id)} />
                 </div>
                 <p className="font-mono text-sm">{r.ticket_code}</p>
                 <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-0.5 text-sm">
-                  <dt className="text-gray-500">Email</dt>
+                  <dt className="text-slate-500">Email</dt>
                   <dd className="break-all">{r.email}</dd>
-                  <dt className="text-gray-500">Mobile</dt>
+                  <dt className="text-slate-500">Mobile</dt>
                   <dd>{r.mobile}</dd>
-                  <dt className="text-gray-500">Registered</dt>
+                  <dt className="text-slate-500">Registered</dt>
                   <dd>{formatDateTime(r.registered_at)}</dd>
                   {r.checked_in_at && (
                     <>
-                      <dt className="text-gray-500">Checked in</dt>
+                      <dt className="text-slate-500">Checked in</dt>
                       <dd>{formatDateTime(r.checked_in_at)}</dd>
                     </>
                   )}
@@ -288,9 +288,9 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
           </ul>
 
           {/* Tablets and computers: a table */}
-          <div className="hidden overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm md:block">
+          <div className="hidden overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm md:block">
             <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
                 <tr>
                   <th scope="col" className="px-4 py-3">Name</th>
                   <th scope="col" className="px-4 py-3">Email</th>
@@ -303,7 +303,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-slate-100">
                 {shown.map((r) => (
                   <tr key={r.id}>
                     <td className="px-4 py-3 font-medium">{r.full_name}</td>
@@ -314,7 +314,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
                     <td className="px-4 py-3">
                       <StatusBadge row={r} position={positionOf.get(r.id)} />
                       {r.checked_in_at && (
-                        <p className="mt-1 whitespace-nowrap text-xs text-gray-600">{formatDateTime(r.checked_in_at)}</p>
+                        <p className="mt-1 whitespace-nowrap text-xs text-slate-600">{formatDateTime(r.checked_in_at)}</p>
                       )}
                       <CancelledNote row={r} />
                       <PromotedNote row={r} />

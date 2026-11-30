@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DateTile } from "@/shared/ui/DateTile";
+import { ArrowRightIcon } from "@/shared/ui/icons";
+import { ui } from "@/shared/ui/classes";
 import { getPublishedEvent } from "../queries";
-import { getAvailability, spotsLabel, waitlistLabel } from "../availability";
+import { getAvailability, waitlistLabel } from "../availability";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { EventMeta } from "./EventMeta";
-
+import { SpotsBar } from "./SpotsBar";
 
 export async function EventDetails({ id }: { id: string }) {
   const event = await getPublishedEvent(id);
@@ -12,81 +15,76 @@ export async function EventDetails({ id }: { id: string }) {
 
   const availability = getAvailability(event);
   const waiting = waitlistLabel(event);
+  const ended = availability.state === "ended";
 
   return (
-    <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <h1 className="text-2xl font-bold">{event.title}</h1>
-        <AvailabilityBadge availability={availability} />
-      </div>
+    <article className={`overflow-hidden ${ui.card}`}>
+      <div className="h-1.5 bg-gradient-to-r from-brand-600 via-brand-500 to-accent-500" aria-hidden="true" />
+      <div className="p-5 sm:p-7">
+        <div className="flex gap-4">
+          <DateTile date={event.starts_at} muted={ended} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{event.title}</h1>
+              <AvailabilityBadge availability={availability} />
+            </div>
+          </div>
+        </div>
 
-      <EventMeta event={event} />
-
-      {availability.state !== "ended" && (
-        <p
-          className={`mt-4 text-base font-semibold ${
-            availability.state === "full" ? "text-red-700" : "text-emerald-700"
-          }`}
-        >
-          {spotsLabel(event, availability)}
-          {availability.state === "full" && waiting && (
-            <span className="font-normal text-gray-600"> · {waiting}</span>
+        <div className="mt-5 rounded-xl bg-canvas p-4">
+          <EventMeta event={event} />
+          {!ended && (
+            <div className="mt-4 border-t border-slate-200 pt-3">
+              <SpotsBar event={event} availability={availability} extra={availability.state === "full" ? waiting : null} />
+            </div>
           )}
-        </p>
-      )}
+        </div>
 
-      {event.description && (
-        <p className="mt-4 whitespace-pre-line leading-relaxed text-gray-800">{event.description}</p>
-      )}
-
-      <div className="mt-6">
-        {availability.state === "open" && (
-          <Link
-            href={`/events/${event.id}/register`}
-            className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-center text-base font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            Register
-          </Link>
+        {event.description && (
+          <section className="mt-6" aria-labelledby="about-heading">
+            <h2 id="about-heading" className="text-sm font-bold uppercase tracking-[0.12em] text-slate-500">
+              About this event
+            </h2>
+            <p className="mt-2 whitespace-pre-line leading-relaxed text-slate-800">{event.description}</p>
+          </section>
         )}
-        {availability.state === "full" && (
-          <>
-            {/* Register stays visible but disabled (Level 1); the waitlist is the way in (Level 2). */}
-            <button
-              type="button"
-              disabled
-              aria-describedby="waitlist-note"
-              className="block w-full cursor-not-allowed rounded-lg bg-gray-200 px-4 py-3 text-center text-base font-semibold text-gray-500"
-            >
-              Register · Full
-            </button>
-            <Link
-              href={`/events/${event.id}/register`}
-              aria-describedby="waitlist-note"
-              className="mt-3 block w-full rounded-lg border-2 border-blue-600 bg-white px-4 py-3 text-center text-base font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            >
-              Join the waitlist
+
+        <div className="mt-7">
+          {availability.state === "open" && (
+            <Link href={`/events/${event.id}/register`} className={`w-full ${ui.btnPrimary}`}>
+              Register <ArrowRightIcon />
             </Link>
-            <p id="waitlist-note" className="mt-2 text-center text-sm text-gray-600">
-              All spots are taken. If one opens up, the first person on the waitlist gets it.
-            </p>
-          </>
-        )}
-        {availability.state === "ended" && (
-          <>
-            {/* A real disabled button: it can't be clicked or tabbed to. The server still re-checks capacity on save. */}
-            <button
-              type="button"
-              disabled
-              aria-describedby="register-closed-reason"
-              className="block w-full cursor-not-allowed rounded-lg bg-gray-200 px-4 py-3 text-center text-base font-semibold text-gray-500"
-            >
-              Registration closed
-            </button>
-            <p id="register-closed-reason" className="mt-2 text-center text-sm text-gray-600">
-              This event has ended. Registration is closed.
-            </p>
-          </>
-        )}
+          )}
+          {availability.state === "full" && (
+            <>
+              {/* Register stays visible but disabled (Level 1); the waitlist is the way in (Level 2). */}
+              <button type="button" disabled aria-describedby="waitlist-note" className={ui.btnDisabled}>
+                Register · Full
+              </button>
+              <Link
+                href={`/events/${event.id}/register`}
+                aria-describedby="waitlist-note"
+                className={`mt-3 w-full ${ui.btnSecondary}`}
+              >
+                Join the waitlist
+              </Link>
+              <p id="waitlist-note" className="mt-2 text-center text-sm text-slate-600">
+                All spots are taken. If one opens up, the first person on the waitlist gets it.
+              </p>
+            </>
+          )}
+          {ended && (
+            <>
+              {/* A real disabled button: it can't be clicked or tabbed to. The server still re-checks on save. */}
+              <button type="button" disabled aria-describedby="register-closed-reason" className={ui.btnDisabled}>
+                Registration closed
+              </button>
+              <p id="register-closed-reason" className="mt-2 text-center text-sm text-slate-600">
+                This event has ended. Registration is closed.
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -95,7 +93,7 @@ export async function EventDetails({ id }: { id: string }) {
 export function EventDetailsSkeleton() {
   return (
     <div
-      className="h-80 animate-pulse rounded-xl border border-gray-200 bg-gray-100"
+      className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white"
       aria-busy="true"
       aria-label="Loading event"
     />

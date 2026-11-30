@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { StaffBar, StaffBarSkeleton } from "@/features/staff-auth/components/StaffBar";
+import { StaffNav, StaffNavFallback } from "@/shared/ui/StaffNav";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -14,6 +15,11 @@ export default function StaffLayout({ children }: LayoutProps<"/staff">) {
       <Suspense fallback={<StaffBarSkeleton />}>
         <StaffBar />
       </Suspense>
+      <div className="mt-3">
+        <Suspense fallback={<StaffNavFallback />}>
+          <StaffNav />
+        </Suspense>
+      </div>
       <div className="mt-6">{children}</div>
     </div>
   );

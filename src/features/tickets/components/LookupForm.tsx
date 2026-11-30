@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { lookupTicket, type LookupState } from "../actions";
 import type { LookupField } from "../schema";
+import { ui } from "@/shared/ui/classes";
+import { SearchIcon } from "@/shared/ui/icons";
 
 type FieldProps = {
   name: LookupField;
@@ -18,10 +20,10 @@ function Field({ name, label, hint, placeholder, autoComplete, autoCapitalize, s
   const error = state.fieldErrors?.[name];
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-sm font-semibold text-gray-800">
+      <label htmlFor={name} className={ui.label}>
         {label}
       </label>
-      <p id={`${name}-hint`} className="mb-1 text-sm text-gray-600">
+      <p id={`${name}-hint`} className={ui.hint}>
         {hint}
       </p>
       <input
@@ -36,9 +38,7 @@ function Field({ name, label, hint, placeholder, autoComplete, autoCapitalize, s
         defaultValue={state.values?.[name] ?? ""}
         aria-invalid={error ? true : undefined}
         aria-describedby={`${name}-hint${error ? ` ${name}-error` : ""}`}
-        className={`block w-full rounded-lg border px-3 py-2.5 text-base shadow-sm focus:outline-2 focus:outline-offset-1 ${
-          error ? "border-red-600 focus:outline-red-600" : "border-gray-300 focus:outline-blue-600"
-        }`}
+        className={`${error ? ui.inputError : ui.input} ${name === "ticketCode" ? "font-mono uppercase placeholder:font-sans placeholder:normal-case" : ""}`}
       />
       {error && (
         <p id={`${name}-error`} className="mt-1 flex items-start gap-1 text-sm font-medium text-red-700">
@@ -56,7 +56,7 @@ export function LookupForm() {
   return (
     <form action={formAction} noValidate className="space-y-5">
       {state.notFound && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
           <p className="font-semibold">Ticket not found</p>
           <p className="mt-0.5">Check your ticket code and email or mobile number, then try again.</p>
         </div>
@@ -84,8 +84,9 @@ export function LookupForm() {
       <button
         type="submit"
         disabled={pending}
-        className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-base font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:bg-blue-400"
+        className={`w-full ${ui.btnPrimary}`}
       >
+        {!pending && <SearchIcon />}
         {pending ? "Searching…" : "Find my ticket"}
       </button>
     </form>

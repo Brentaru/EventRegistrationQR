@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { registerAttendee, type RegisterState } from "../actions";
 import type { RegistrationField } from "../schema";
+import { ui } from "@/shared/ui/classes";
+import { ArrowRightIcon } from "@/shared/ui/icons";
 
 type FieldProps = {
   name: RegistrationField;
@@ -23,11 +25,11 @@ function Field({ name, label, hint, type, autoComplete, inputMode, placeholder, 
 
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-sm font-semibold text-gray-800">
+      <label htmlFor={name} className={ui.label}>
         {label}
       </label>
       {hint && (
-        <p id={hintId} className="mb-1 text-sm text-gray-600">
+        <p id={hintId} className={ui.hint}>
           {hint}
         </p>
       )}
@@ -43,11 +45,7 @@ function Field({ name, label, hint, type, autoComplete, inputMode, placeholder, 
         defaultValue={state.values?.[name] ?? ""}
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
-        className={`block w-full rounded-lg border px-3 py-2.5 text-base shadow-sm focus:outline-2 focus:outline-offset-1 ${
-          error
-            ? "border-red-600 focus:outline-red-600"
-            : "border-gray-300 focus:outline-blue-600"
-        }`}
+        className={error ? ui.inputError : ui.input}
       />
       {error && (
         <p id={errorId} className="mt-1 flex items-start gap-1 text-sm font-medium text-red-700">
@@ -73,7 +71,7 @@ export function RegisterForm({ eventId, waitlist = false }: { eventId: string; w
       {joining && <input type="hidden" name="joinWaitlist" value="1" />}
 
       {state.message && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
           <p className="font-semibold">{state.message}</p>
           {state.showLookupLink && (
             <p className="mt-1">
@@ -117,12 +115,13 @@ export function RegisterForm({ eventId, waitlist = false }: { eventId: string; w
       <button
         type="submit"
         disabled={pending}
-        className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-base font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:bg-blue-400"
+        className={`w-full ${ui.btnPrimary}`}
       >
         {pending ? (joining ? "Joining…" : "Registering…") : joining ? "Join the waitlist" : "Register and get my ticket"}
+        {!pending && <ArrowRightIcon />}
       </button>
       {joining && (
-        <p className="text-center text-sm text-gray-600">
+        <p className="text-center text-sm text-slate-600">
           You won&apos;t have a spot yet. You&apos;ll get a ticket code now, and the QR code appears on your ticket page if
           staff move you up.
         </p>

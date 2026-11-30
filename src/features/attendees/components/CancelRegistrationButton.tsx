@@ -16,7 +16,7 @@ export function CancelRegistrationButton({ eventId, ticketCode, name }: { eventI
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
+        className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
       >
         Cancel registration
       </button>
@@ -25,7 +25,7 @@ export function CancelRegistrationButton({ eventId, ticketCode, name }: { eventI
 
   return (
     <form action={formAction} className="space-y-2" aria-label={`Cancel ${name}'s registration`}>
-      <p className="text-sm font-semibold text-gray-900">Cancel {name}&apos;s registration?</p>
+      <p className="text-sm font-semibold text-slate-900">Cancel {name}&apos;s registration?</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"
@@ -37,7 +37,7 @@ export function CancelRegistrationButton({ eventId, ticketCode, name }: { eventI
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-gray-50"
+          className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-slate-50"
         >
           Keep it
         </button>

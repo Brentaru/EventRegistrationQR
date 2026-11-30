@@ -1,10 +1,10 @@
 import type { StaffEvent } from "../queries";
 
 const STYLE = {
-  draft: { label: "Draft", className: "bg-gray-100 text-gray-800 ring-gray-500/20" },
-  published: { label: "Published", className: "bg-blue-50 text-blue-800 ring-blue-600/20" },
+  draft: { label: "Draft", className: "bg-slate-100 text-slate-800 ring-slate-500/20" },
+  published: { label: "Published", className: "bg-brand-50 text-brand-800 ring-brand-600/20" },
   closed: { label: "Closed", className: "bg-red-50 text-red-800 ring-red-600/20" },
-  ended: { label: "Ended", className: "bg-gray-100 text-gray-600 ring-gray-500/20" },
+  ended: { label: "Ended", className: "bg-slate-100 text-slate-600 ring-slate-500/20" },
 } as const;
 
 /** Draft / Published / Closed, or Ended once a published event is over. */

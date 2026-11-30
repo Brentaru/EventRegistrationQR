@@ -1,5 +1,52 @@
 @import "tailwindcss";
 
+/*
+ * QuickCheck theme. Colours come from the logo:
+ *   brand  - the "Quick" blue (#11506A at 600)
+ *   accent - the "Check" orange (#F77B13 at 500)
+ *   ink    - the navy of the QR code, used for text (Tailwind's slate scale is close enough
+ *            for borders and muted text, so it is used for those)
+ *   canvas - the warm off-white page background
+ * Status colours (emerald / amber / red) stay Tailwind's own: door staff read them at a glance.
+ */
+@theme {
+  --color-brand-50: #eef6f9;
+  --color-brand-100: #d5e8ef;
+  --color-brand-200: #abd1df;
+  --color-brand-300: #78b2c8;
+  --color-brand-400: #3f8aa8;
+  --color-brand-500: #1f6b8a;
+  --color-brand-600: #11506a;
+  --color-brand-700: #0d4258;
+  --color-brand-800: #0b3a4f;
+  --color-brand-900: #082b3b;
+  --color-brand-950: #051c27;
+
+  --color-accent-50: #fff6ed;
+  --color-accent-100: #ffead4;
+  --color-accent-200: #fed1a8;
+  --color-accent-300: #fdb071;
+  --color-accent-400: #fa9038;
+  --color-accent-500: #f77b13;
+  --color-accent-600: #e2650a;
+  --color-accent-700: #b4500e;
+  --color-accent-800: #8f3f12;
+  --color-accent-900: #743512;
+
+  --color-ink: #142433;
+  --color-canvas: #f6f4f0;
+}
+
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
 }

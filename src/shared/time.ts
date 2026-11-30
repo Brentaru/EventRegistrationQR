@@ -95,3 +95,21 @@ export function formatCsvDateTime(d: DateInput | null): string {
   if (!d) return "";
   return `${toDateInput(d)} ${toTimeInput(d)}`;
 }
+
+// ---------------------------------------------------------------------------
+// Date tile on event cards: "DEC" over "12", in Cebu time.
+// ---------------------------------------------------------------------------
+
+const monthShortFormat = new Intl.DateTimeFormat("en-PH", { timeZone: CEBU_TIME_ZONE, month: "short" });
+const dayFormat = new Intl.DateTimeFormat("en-PH", { timeZone: CEBU_TIME_ZONE, day: "numeric" });
+const weekdayFormat = new Intl.DateTimeFormat("en-PH", { timeZone: CEBU_TIME_ZONE, weekday: "short" });
+
+/** { month: "DEC", day: "12", weekday: "Sat" } */
+export function dateParts(d: DateInput): { month: string; day: string; weekday: string } {
+  const date = toDate(d);
+  return {
+    month: monthShortFormat.format(date).toUpperCase(),
+    day: dayFormat.format(date),
+    weekday: weekdayFormat.format(date),
+  };
+}

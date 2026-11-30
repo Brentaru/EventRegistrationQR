@@ -3,12 +3,33 @@ import type { CheckInResult } from "../actions";
 
 // Every result has a big icon + a headline in words + a colour, so it never relies on colour
 // alone (the brief requires text and colour).
-type Look = { box: string; icon: string; headline: string };
+// band: the solid strip with the headline, readable from arm's length. box: the body below it.
+type Look = { band: string; box: string; icon: string; headline: string };
 
-const GREEN: Look = { box: "border-emerald-600 bg-emerald-50 text-emerald-900", icon: "✓", headline: "Checked in" };
-const YELLOW: Look = { box: "border-amber-500 bg-amber-50 text-amber-950", icon: "!", headline: "Already checked in" };
-const RED = (headline: string): Look => ({ box: "border-red-600 bg-red-50 text-red-900", icon: "✕", headline });
-const UNDONE: Look = { box: "border-blue-600 bg-blue-50 text-blue-950", icon: "↺", headline: "Check-in undone" };
+const GREEN: Look = {
+  band: "bg-emerald-600 text-white",
+  box: "border-emerald-600 bg-emerald-50 text-emerald-950",
+  icon: "✓",
+  headline: "Checked in",
+};
+const YELLOW: Look = {
+  band: "bg-amber-400 text-amber-950",
+  box: "border-amber-400 bg-amber-50 text-amber-950",
+  icon: "!",
+  headline: "Already checked in",
+};
+const RED = (headline: string): Look => ({
+  band: "bg-red-600 text-white",
+  box: "border-red-600 bg-red-50 text-red-950",
+  icon: "✕",
+  headline,
+});
+const UNDONE: Look = {
+  band: "bg-brand-600 text-white",
+  box: "border-brand-600 bg-brand-50 text-brand-950",
+  icon: "↺",
+  headline: "Check-in undone",
+};
 
 /** `action`: an optional control under the result (the Undo button on Checked in results). */
 export function ResultCard({ result, action }: { result: CheckInResult; action?: React.ReactNode }) {
@@ -101,15 +122,17 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
   }
 
   return (
-    <div className={`flex items-start gap-4 rounded-xl border-2 p-5 ${look.box}`}>
-      <span
-        aria-hidden="true"
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-current text-2xl font-bold"
-      >
-        {look.icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-sm font-bold uppercase tracking-wide">{look.headline}</p>
+    <div className={`overflow-hidden rounded-2xl border-2 shadow-sm ${look.box}`}>
+      <div className={`flex items-center gap-3 px-5 py-3 ${look.band}`}>
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/25 text-2xl font-bold"
+        >
+          {look.icon}
+        </span>
+        <p className="font-display text-xl font-bold uppercase tracking-wide">{look.headline}</p>
+      </div>
+      <div className="min-w-0 px-5 py-4">
         {body}
         {action && <div className="mt-3">{action}</div>}
       </div>
