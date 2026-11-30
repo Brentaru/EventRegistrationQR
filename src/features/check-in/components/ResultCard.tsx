@@ -25,7 +25,7 @@ const RED = (headline: string): Look => ({
   headline,
 });
 const UNDONE: Look = {
-  band: "bg-brand-600 text-white",
+  band: "bg-ink text-white",
   box: "border-brand-600 bg-brand-50 text-brand-950",
   icon: "↺",
   headline: "Check-in undone",
@@ -122,17 +122,14 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
   }
 
   return (
-    <div className={`overflow-hidden rounded-2xl border-2 shadow-sm ${look.box}`}>
-      <div className={`flex items-center gap-3 px-5 py-3 ${look.band}`}>
-        <span
-          aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/25 text-2xl font-bold"
-        >
+    <div className={`border-2 ${look.box}`}>
+      <div className={`flex items-center gap-3 px-4 py-3 ${look.band}`}>
+        <span aria-hidden="true" className="font-display text-4xl font-bold leading-none">
           {look.icon}
         </span>
-        <p className="font-display text-xl font-bold uppercase tracking-wide">{look.headline}</p>
+        <p className="font-display text-3xl font-bold uppercase leading-none">{look.headline}</p>
       </div>
-      <div className="min-w-0 px-5 py-4">
+      <div className="min-w-0 px-4 py-4">
         {body}
         {action && <div className="mt-3">{action}</div>}
       </div>

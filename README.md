@@ -109,23 +109,24 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 - **Cancel any registration** from the attendee list, with an "Are you sure?" step. The list shows when each cancellation happened and who did it (a staff name, or "the attendee"). Checked-in registrations can't be cancelled.
 - **Promote from the waitlist** on the attendee list: a waitlist panel shows who is next in line. When a spot is free, **Promote {name}** (with an "Are you sure?" step) moves that person to Confirmed; otherwise it explains that a cancel or a higher capacity is needed first. Waitlisted rows show their place (**Waitlisted #1**), and promoted rows show when and by whom.
 - **Undo check-in** on checked-in rows of the attendee list too. Every undo is written to an audit log, and the row shows "Check-in undone {time} by {staff name}" for each one.
-- **Attendee lists** (`/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. Cards on phones, a table on wider screens.
+- **Attendee lists** (`/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. One ruled row per person.
 
 ## Design
 
-The look follows the QuickCheck logo. All colours are set once in `src/app/globals.css` (Tailwind `@theme`), so every page uses the same named colours instead of raw values.
+QuickCheck looks like a printed event poster: a flat paper background, ink text, thin rules between rows, and big condensed type for dates and titles. There are no floating cards, shadows or rounded corners.
 
 | Name | Colour | Used for |
 |---|---|---|
-| `brand` | `#11506A` (the "Quick" blue) | Main buttons, links, headers, the ticket top |
-| `accent` | `#F77B13` (the "Check" orange) | Highlights, the date tile, the QR scan corners, step icons. Orange text uses the darker `accent-700` so it stays readable |
-| `ink` | `#142433` (the QR navy) | Body text |
-| `canvas` | `#F6F4F0` | Page background |
-| Status | green / amber / red | Checked in / Already checked in, waitlist / Invalid, cancelled. Never colour alone: every status also has a word and an icon |
+| `ink` | `#142433` (the QR navy) | Text, rules, borders |
+| `canvas` | `#F6F4F0` | Page background (the paper of the logo) |
+| `accent` | `#F77B13` (the "Check" orange) | The main action button, month labels, the active tab. Orange text uses the darker `accent-700` so it stays readable |
+| `brand` | `#11506A` (the "Quick" blue) | Links |
+| Status | green / amber / red | Checked in / Already checked in, waitlist / Invalid, cancelled. Never colour alone: every status also has a word |
 
-- **Fonts:** Poppins for headings (the logo's geometric letters), Geist for everything else.
-- **Shared pieces** in `src/shared/ui/`: the logo and favicon mark, button / input / card styles (`classes.ts`), small line icons, the date tile, and the staff tab bar.
-- **Mobile first:** every screen was designed at 375 px wide first, then checked on desktop. The check-in result shows a full-width coloured banner with the headline in large type, so door staff can read it at arm's length.
+- **Type:** Barlow Condensed for dates, titles and buttons, IBM Plex Sans for reading, IBM Plex Mono for ticket codes.
+- **Logo:** the original QuickCheck artwork, cut into transparent PNGs in `public/brand/` (wordmark, mark, full logo). The favicon is made from the mark.
+- **Shared pieces** in `src/shared/ui/`: the logo, button / input / text styles (`classes.ts`) and the staff tabs. All colours are set once in `src/app/globals.css`.
+- **Mobile first:** every screen was designed at 375 px wide first, then checked on desktop. The check-in result is a full-width coloured banner with the headline in large type, readable at arm's length.
 
 ## How the rules are enforced
 
@@ -226,7 +227,7 @@ src/
     event-management/ 07 Create, edit and close events
     dashboard/      10 Staff dashboard and CSV export
   shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links,
-                  and ui/ (logo, shared styles, icons, date tile, staff tabs).
+                  and ui/ (logo, shared styles, staff tabs).
   proxy.ts        Fast sign-in check that sends signed-out visitors away from /staff pages.
 supabase/
   migrations/     Tables, constraints and the database functions that enforce the rules.

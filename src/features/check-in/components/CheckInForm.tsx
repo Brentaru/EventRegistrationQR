@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { checkInTicket, type CheckInState } from "../actions";
 import type { CheckInCounts } from "../queries";
 import { LiveCounter } from "./LiveCounter";
+import { ui } from "@/shared/ui/classes";
 import { ResultCard } from "./ResultCard";
 import { UndoCheckInControl } from "./UndoCheckInControl";
 
@@ -41,12 +42,12 @@ export function CheckInForm({ eventId, initialCounts }: { eventId: string; initi
           autoCapitalize="characters"
           spellCheck={false}
           placeholder="Scan or type code"
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3.5 font-mono text-xl tracking-wider uppercase shadow-sm placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:normal-case focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+          className="min-w-0 flex-1 rounded-sm border-2 border-ink bg-white px-3.5 py-3 font-mono text-xl tracking-wider uppercase placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:normal-case focus:outline-2 focus:outline-offset-2 focus:outline-accent-500"
         />
         <button
           type="submit"
           disabled={pending}
-          className="shrink-0 rounded-xl bg-brand-600 px-5 py-3.5 text-base font-semibold text-white hover:bg-brand-700 disabled:cursor-wait disabled:bg-brand-400"
+          className={`shrink-0 ${ui.btnPrimary}`}
         >
           {pending ? "Checking…" : "Check in"}
         </button>

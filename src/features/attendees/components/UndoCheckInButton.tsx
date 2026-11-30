@@ -13,7 +13,7 @@ export function UndoCheckInButton({ eventId, ticketCode, name }: { eventId: stri
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+        className="whitespace-nowrap rounded-sm border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold text-ink hover:bg-canvas"
       >
         Undo check-in
       </button>
@@ -22,19 +22,19 @@ export function UndoCheckInButton({ eventId, ticketCode, name }: { eventId: stri
 
   return (
     <form action={formAction} className="space-y-2" aria-label={`Undo ${name}'s check-in`}>
-      <p className="text-sm font-semibold text-slate-900">Undo {name}&apos;s check-in?</p>
+      <p className="text-sm font-semibold text-ink">Undo {name}&apos;s check-in?</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"
           disabled={pending}
-          className="whitespace-nowrap rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-wait disabled:bg-brand-400"
+          className="whitespace-nowrap rounded-sm bg-ink px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-wait disabled:bg-ink/40"
         >
           {pending ? "Undoing…" : "Yes, undo"}
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-slate-50"
+          className="whitespace-nowrap rounded-sm border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-canvas"
         >
           Keep it
         </button>

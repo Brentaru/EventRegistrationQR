@@ -1,19 +1,26 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Geist, Poppins } from "next/font/google";
-import { Logo } from "@/shared/ui/Logo";
+import { Barlow_Condensed, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Wordmark } from "@/shared/ui/Logo";
 import "./globals.css";
 
-// Body text: Geist. Headings: Poppins, the geometric letters of the QuickCheck logo.
-const body = Geist({
-  variable: "--font-body",
-  subsets: ["latin"],
-});
-
-const heading = Poppins({
+// Poster type: condensed capitals for dates and titles, a plain sans for reading, mono for codes.
+const heading = Barlow_Condensed({
   variable: "--font-heading",
   subsets: ["latin"],
-  weight: ["600", "700"],
+  weight: ["500", "600", "700"],
+});
+
+const body = IBM_Plex_Sans({
+  variable: "--font-body",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const code = IBM_Plex_Mono({
+  variable: "--font-code",
+  subsets: ["latin"],
+  weight: ["500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -27,39 +34,34 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#11506a",
+  themeColor: "#f6f4f0",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${body.variable} ${heading.variable} h-full antialiased`}>
+    <html lang="en" className={`${heading.variable} ${body.variable} ${code.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-canvas text-ink">
-        <header className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 px-4 py-2.5">
+        <header className="border-b-2 border-ink">
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
             <Link
               href="/"
-              aria-label="QuickCheck home"
-              className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
+              className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-500"
             >
-              <Logo />
+              <Wordmark height={26} priority />
             </Link>
             <Link
               href="/tickets/lookup"
-              className="whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm font-semibold text-brand-700 hover:border-brand-300 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
             >
               Find my ticket
             </Link>
           </div>
         </header>
         <div className="flex-1">{children}</div>
-        <footer className="mt-10 border-t border-slate-200 bg-white">
-          <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 px-4 py-5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-            <p>
-              <span className="font-semibold text-slate-700">QuickCheck</span>
-              <span className="mx-1.5" aria-hidden="true">·</span>
-              Register, get your QR, walk right in.
-            </p>
-            <Link href="/staff/login" className="font-medium text-slate-600 hover:text-brand-700 hover:underline">
+        <footer className="mt-16 border-t border-ink/15">
+          <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-ink/60">
+            <p>QuickCheck · Cebu</p>
+            <Link href="/staff/login" className="font-semibold text-ink/70 hover:text-ink">
               Staff sign-in
             </Link>
           </div>

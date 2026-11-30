@@ -14,27 +14,27 @@ export function PromoteButton({ eventId, name }: { eventId: string; name: string
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="rounded-sm bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
         >
           Promote {name}
         </button>
       ) : (
         <form action={formAction} className="space-y-2" aria-label={`Promote ${name}`}>
-          <p className="text-sm font-semibold text-slate-900">
+          <p className="text-sm font-semibold text-ink">
             Give {name} the free spot? Their ticket will check in at the door.
           </p>
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
               disabled={pending}
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-wait disabled:bg-brand-400"
+              className="rounded-sm bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-wait disabled:bg-ink/40"
             >
               {pending ? "Promoting…" : "Yes, promote"}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50"
+              className="rounded-sm border border-ink/30 bg-white px-4 py-2 text-sm font-semibold hover:bg-canvas"
             >
               Not now
             </button>

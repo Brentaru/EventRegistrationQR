@@ -1,50 +1,59 @@
 import Link from "next/link";
 import { requireStaff } from "@/features/staff-auth/session";
-import { formatDate, formatTimeRange } from "@/shared/time";
+import { dateParts, formatTimeRange } from "@/shared/time";
+import { ui } from "@/shared/ui/classes";
 import { listStaffEvents } from "../queries";
 import { EventStatusBadge } from "./EventStatusBadge";
-import { DateTile } from "@/shared/ui/DateTile";
 
 export async function StaffEventList() {
   const staff = await requireStaff(); // the real access check for this page
   const events = await listStaffEvents();
   const canManage = staff.role === "organizer";
+  const now = new Date();
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="mb-1 text-2xl font-bold">Events</h1>
-          <p className="text-slate-600">Pick an event to see who registered.</p>
+          <h1 className={ui.pageTitle}>Events</h1>
+          <p className="mt-2 text-ink/70">Pick an event to see who registered.</p>
         </div>
         {canManage && (
-          <Link
-            href="/staff/events/new"
-            className="rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-          >
+          <Link href="/staff/events/new" className={ui.btnPrimary}>
             + New event
           </Link>
         )}
       </div>
 
       {events.length === 0 ? (
-        <p className="rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center text-slate-600">No events yet.</p>
+        <p className="border-y border-ink/15 py-8 text-ink/70">No events yet.</p>
       ) : (
-        <ul className="space-y-3">
-          {events.map((e) => (
-            <li key={e.id} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5">
-              <Link
-                href={`/staff/events/${e.id}`}
-                className="flex gap-4 p-4 hover:bg-brand-50/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-600"
-              >
-                <DateTile date={e.starts_at} muted={new Date(e.ends_at) <= new Date()} />
-                <div className="min-w-0 flex-1">
+        <ul className="border-t-2 border-ink">
+          {events.map((e) => {
+            const { month, day, weekday } = dateParts(e.starts_at);
+            const ended = new Date(e.ends_at) <= now;
+            return (
+              <li key={e.id} className="grid grid-cols-[4rem_1fr] gap-4 border-b border-ink/15 py-4 sm:grid-cols-[5rem_1fr]">
+                <p className={`font-display leading-none ${ended ? "text-ink/45" : ""}`} aria-hidden="true">
+                  <span className="block text-5xl font-bold">{day}</span>
+                  <span className={`block text-lg font-semibold uppercase tracking-wider ${ended ? "" : "text-accent-700"}`}>
+                    {month}
+                  </span>
+                  <span className="block text-base font-medium uppercase tracking-wider text-ink/50">{weekday}</span>
+                </p>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                    <p className="font-display text-lg font-semibold leading-snug">{e.title}</p>
-                    <EventStatusBadge event={e} />
+                    <Link
+                      href={`/staff/events/${e.id}`}
+                      className="font-display text-2xl font-bold uppercase leading-[1.05] decoration-accent-500 decoration-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+                    >
+                      {e.title}
+                    </Link>
+                    <EventStatusBadge event={e} now={now} />
                   </div>
-                  <p className="text-sm text-slate-600">
-                    {formatDate(e.starts_at)} · {formatTimeRange(e.starts_at, e.ends_at)}
+                  <p className="mt-1 text-sm text-ink/70">
+                    <span className="sr-only">{`${weekday} ${month} ${day}, `}</span>
+                    {formatTimeRange(e.starts_at, e.ends_at)} · {e.venue}
                   </p>
                   <p className="mt-2 text-sm">
                     <span className="font-semibold">{e.taken}</span> / {e.capacity} registered ·{" "}
@@ -55,20 +64,20 @@ export async function StaffEventList() {
                       </>
                     )}
                   </p>
+                  <p className="mt-2 flex gap-5 text-sm">
+                    <Link href={`/staff/events/${e.id}`} className={ui.link}>
+                      Attendee list
+                    </Link>
+                    {canManage && (
+                      <Link href={`/staff/events/${e.id}/edit`} className={ui.link}>
+                        Edit event
+                      </Link>
+                    )}
+                  </p>
                 </div>
-              </Link>
-              <div className="flex gap-4 border-t border-slate-100 bg-canvas/60 px-4 py-2.5 text-sm font-semibold">
-                <Link href={`/staff/events/${e.id}`} className="text-brand-700 hover:underline">
-                  Attendee list
-                </Link>
-                {canManage && (
-                  <Link href={`/staff/events/${e.id}/edit`} className="text-brand-700 hover:underline">
-                    Edit event
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

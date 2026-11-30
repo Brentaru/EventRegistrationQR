@@ -5,7 +5,6 @@ import { useActionState } from "react";
 import { registerAttendee, type RegisterState } from "../actions";
 import type { RegistrationField } from "../schema";
 import { ui } from "@/shared/ui/classes";
-import { ArrowRightIcon } from "@/shared/ui/icons";
 
 type FieldProps = {
   name: RegistrationField;
@@ -71,7 +70,7 @@ export function RegisterForm({ eventId, waitlist = false }: { eventId: string; w
       {joining && <input type="hidden" name="joinWaitlist" value="1" />}
 
       {state.message && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
+        <div role="alert" className="border-l-4 border-red-700 bg-red-50 p-3.5 text-sm text-red-900">
           <p className="font-semibold">{state.message}</p>
           {state.showLookupLink && (
             <p className="mt-1">
@@ -118,10 +117,9 @@ export function RegisterForm({ eventId, waitlist = false }: { eventId: string; w
         className={`w-full ${ui.btnPrimary}`}
       >
         {pending ? (joining ? "Joining…" : "Registering…") : joining ? "Join the waitlist" : "Register and get my ticket"}
-        {!pending && <ArrowRightIcon />}
       </button>
       {joining && (
-        <p className="text-center text-sm text-slate-600">
+        <p className="text-sm text-ink/70">
           You won&apos;t have a spot yet. You&apos;ll get a ticket code now, and the QR code appears on your ticket page if
           staff move you up.
         </p>

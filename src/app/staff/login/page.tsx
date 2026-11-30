@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { hasValidSession } from "@/features/staff-auth/session";
 import { SignInForm } from "@/features/staff-auth/components/SignInForm";
-import { LogoMark } from "@/shared/ui/Logo";
+import { ui } from "@/shared/ui/classes";
 
 export const metadata: Metadata = { title: "Staff sign-in", robots: { index: false } };
 
@@ -16,24 +16,13 @@ async function RedirectIfSignedIn() {
 
 export default function StaffLoginPage() {
   return (
-    <main className="mx-auto w-full max-w-sm px-4 py-10">
+    <main className="mx-auto w-full max-w-sm px-4 py-12">
       <Suspense fallback={null}>
         <RedirectIfSignedIn />
       </Suspense>
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5">
-        <div className="flex items-center gap-3 bg-brand-700 px-6 py-5 text-white">
-          <span className="rounded-xl bg-white p-1.5">
-            <LogoMark className="h-8 w-8" />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold">Staff sign-in</h1>
-            <p className="text-sm text-brand-100">For event organizers and door staff only.</p>
-          </div>
-        </div>
-        <div className="p-6">
-          <SignInForm />
-        </div>
-      </div>
+      <h1 className={ui.pageTitle}>Staff sign-in</h1>
+      <p className="mb-7 mt-3 text-ink/70">For event organizers and door staff only.</p>
+      <SignInForm />
     </main>
   );
 }

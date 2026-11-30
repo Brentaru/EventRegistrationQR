@@ -15,12 +15,12 @@ export function CancelTicketForm({ ticketCode, linkKey }: { ticketCode: string; 
   );
 
   return (
-    <details className="group border-t border-slate-100 px-6 py-4" open={state.error ? true : undefined}>
-      <summary className="cursor-pointer text-sm font-semibold text-slate-700 marker:text-slate-400">
+    <details className="group border-t border-ink/15 px-6 py-4" open={state.error ? true : undefined}>
+      <summary className="cursor-pointer text-sm font-semibold text-ink/80 marker:text-ink/40">
         Can&apos;t make it? Cancel your registration
       </summary>
       <form action={formAction} noValidate className="mt-3 space-y-3">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink/70">
           Your spot goes to someone else and this ticket stops working. Type the email you registered with to confirm.
         </p>
         <div>

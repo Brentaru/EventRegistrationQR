@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { EventDetails, EventDetailsSkeleton } from "@/features/events/components/EventDetails";
-import { ArrowLeftIcon } from "@/shared/ui/icons";
 import { ui } from "@/shared/ui/classes";
 
 // Next.js 16 with Cache Components: the [id] from the URL is only known at request time, so
@@ -9,9 +8,9 @@ import { ui } from "@/shared/ui/classes";
 // which lets the static parts (back link, layout) show instantly.
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8">
       <Link href="/" className={ui.backLink}>
-        <ArrowLeftIcon /> All events
+        ← All events
       </Link>
       <Suspense fallback={<EventDetailsSkeleton />}>
         {params.then(({ id }) => (

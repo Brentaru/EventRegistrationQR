@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 /*
- * QuickCheck theme. Colours come from the logo:
+ * QuickCheck theme: an event-poster look. Flat paper background, ink text, thin rules between
+ * rows, big condensed type for dates and titles. Colours come from the QuickCheck logo:
  *   brand  - the "Quick" blue (#11506A at 600)
- *   accent - the "Check" orange (#F77B13 at 500)
- *   ink    - the navy of the QR code, used for text (Tailwind's slate scale is close enough
- *            for borders and muted text, so it is used for those)
- *   canvas - the warm off-white page background
+ *   accent - the "Check" orange (#F77B13 at 500), used for the main action
+ *   ink    - the navy of the QR code, used for text and rules
+ *   canvas - the off-white paper of the logo
  * Status colours (emerald / amber / red) stay Tailwind's own: door staff read them at a glance.
  */
 @theme {
@@ -40,6 +40,7 @@
 @theme inline {
   --font-sans: var(--font-body);
   --font-display: var(--font-heading);
+  --font-mono: var(--font-code);
 }
 
 @layer base {
@@ -47,6 +48,9 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: var(--color-accent-200);
   }
 }

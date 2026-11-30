@@ -11,16 +11,16 @@ export const metadata: Metadata = { robots: { index: false } };
 // Each page calls requireStaff() itself.
 export default function StaffLayout({ children }: LayoutProps<"/staff">) {
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-4">
+    <div className="mx-auto w-full max-w-3xl px-4 py-5">
       <Suspense fallback={<StaffBarSkeleton />}>
         <StaffBar />
       </Suspense>
-      <div className="mt-3">
+      <div className="mt-4">
         <Suspense fallback={<StaffNavFallback />}>
           <StaffNav />
         </Suspense>
       </div>
-      <div className="mt-6">{children}</div>
+      <div className="mt-8">{children}</div>
     </div>
   );
 }

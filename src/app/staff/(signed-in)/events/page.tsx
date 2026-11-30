@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Events" };
 
 export default function StaffEventsPage() {
   return (
-    <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-slate-100" aria-busy="true" />}>
+    <Suspense fallback={<div className="h-48 animate-pulse rounded-sm bg-ink/5" aria-busy="true" />}>
       <StaffEventList />
     </Suspense>
   );
