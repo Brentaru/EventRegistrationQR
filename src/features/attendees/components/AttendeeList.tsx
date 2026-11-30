@@ -4,6 +4,7 @@ import { requireStaff } from "@/features/staff-auth/session";
 import { formatDate, formatDateTime, formatTimeRange } from "@/shared/time";
 import { getStaffEvent, listRegistrations, type Registration } from "../queries";
 import { attendeeTotals, matchesSearch } from "../totals";
+import { CancelRegistrationButton } from "./CancelRegistrationButton";
 import { EventStatusBadge } from "./EventStatusBadge";
 
 const STATUS: Record<Registration["status"], { label: string; className: string }> = {
@@ -24,6 +25,26 @@ function StatusBadge({ row }: { row: Registration }) {
   );
 }
 
+function CancelledNote({ row }: { row: Registration }) {
+  if (row.status !== "cancelled" || !row.cancelled_at) return null;
+  return (
+    <p className="mt-1 text-xs text-gray-600">
+      Cancelled {formatDateTime(row.cancelled_at)} by {row.cancelled_by_name ?? "the attendee"}
+    </p>
+  );
+}
+
+/** Cancel button for Confirmed and Waitlisted; checked-in rows say why they can't be cancelled. */
+function RowAction({ eventId, row }: { eventId: string; row: Registration }) {
+  if (row.status === "confirmed" || row.status === "waitlisted") {
+    return <CancelRegistrationButton eventId={eventId} ticketCode={row.ticket_code} name={row.full_name} />;
+  }
+  if (row.status === "checked_in") {
+    return <p className="text-xs text-gray-500">Checked in: can&apos;t be cancelled</p>;
+  }
+  return null;
+}
+
 function Stat({ label, value, of }: { label: string; value: number; of: number }) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -35,9 +56,9 @@ function Stat({ label, value, of }: { label: string; value: number; of: number }
   );
 }
 
-type Props = { eventId: string; q: string; saved?: "created" | "updated" };
+type Props = { eventId: string; q: string; saved?: "created" | "updated"; cancelled?: string };
 
-export async function AttendeeList({ eventId, q, saved }: Props) {
+export async function AttendeeList({ eventId, q, saved, cancelled }: Props) {
   const staff = await requireStaff(); // the real access check: this page shows emails and mobile numbers
   const event = await getStaffEvent(eventId);
   if (!event) notFound();
@@ -53,6 +74,12 @@ export async function AttendeeList({ eventId, q, saved }: Props) {
         <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
           <span aria-hidden="true">✓ </span>
           {saved === "created" ? "Event created." : "Changes saved."}
+        </p>
+      )}
+      {cancelled && (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+          <span aria-hidden="true">✓ </span>
+          Registration <span className="font-mono">{cancelled}</span> cancelled. Its spot is free again.
         </p>
       )}
 
@@ -144,6 +171,10 @@ export async function AttendeeList({ eventId, q, saved }: Props) {
                     </>
                   )}
                 </dl>
+                <CancelledNote row={r} />
+                <div className="mt-3">
+                  <RowAction eventId={event.id} row={r} />
+                </div>
               </li>
             ))}
           </ul>
@@ -159,6 +190,9 @@ export async function AttendeeList({ eventId, q, saved }: Props) {
                   <th scope="col" className="px-4 py-3">Ticket code</th>
                   <th scope="col" className="px-4 py-3">Registered at</th>
                   <th scope="col" className="px-4 py-3">Status</th>
+                  <th scope="col" className="px-4 py-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -174,6 +208,10 @@ export async function AttendeeList({ eventId, q, saved }: Props) {
                       {r.checked_in_at && (
                         <p className="mt-1 whitespace-nowrap text-xs text-gray-600">{formatDateTime(r.checked_in_at)}</p>
                       )}
+                      <CancelledNote row={r} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <RowAction eventId={event.id} row={r} />
                     </td>
                   </tr>
                 ))}

@@ -25,6 +25,9 @@ export type Registration = {
   status: "confirmed" | "checked_in" | "waitlisted" | "cancelled";
   registered_at: string;
   checked_in_at: string | null;
+  cancelled_at: string | null;
+  /** Staff name, or null when the attendee cancelled it themselves. */
+  cancelled_by_name: string | null;
 };
 
 const EVENT_COLUMNS = "id, title, venue, starts_at, ends_at, capacity, status, taken, checked_in";
@@ -48,9 +51,15 @@ export async function getStaffEvent(id: string): Promise<StaffEvent | null> {
 export async function listRegistrations(eventId: string): Promise<Registration[]> {
   const { data, error } = await db
     .from("registrations")
-    .select("id, full_name, email, mobile, ticket_code, status, registered_at, checked_in_at")
+    .select(
+      "id, full_name, email, mobile, ticket_code, status, registered_at, checked_in_at, cancelled_at, " +
+        // registrations has two links to staff_users (checked_in_by, cancelled_by); name the one we mean.
+        "canceller:staff_users!registrations_cancelled_by_fkey(name)",
+    )
     .eq("event_id", eventId)
     .order("registered_at");
   if (error) throw new Error(`Could not load registrations: ${error.message}`);
-  return data as Registration[];
+
+  type Row = Omit<Registration, "cancelled_by_name"> & { canceller: { name: string } | null };
+  return (data as unknown as Row[]).map(({ canceller, ...r }) => ({ ...r, cancelled_by_name: canceller?.name ?? null }));
 }

@@ -54,7 +54,8 @@ In the Supabase dashboard, open **SQL Editor** and run these files in order:
 1. `supabase/migrations/20261123000000_init.sql`: tables, constraints and the register/check-in functions
 2. `supabase/migrations/20261129000000_index_checked_in_by.sql`: one extra index
 3. `supabase/migrations/20261130000000_event_management.sql`: unique ticket prefixes and the `save_event` function
-4. `supabase/seed.sql`: demo events, registrations and the staff account (safe to run again)
+4. `supabase/migrations/20261201000000_cancel_registration.sql`: who cancelled and when, and the `cancel_registration` function
+5. `supabase/seed.sql`: demo events, registrations and the staff account (safe to run again)
 
 With the Supabase CLI instead: `supabase db push`, then run `seed.sql`.
 
@@ -85,6 +86,7 @@ Sign in at `/staff/login` (also linked in the page footer). The password is stor
 - **Registration** (`/events/[id]/register`): full name, email and mobile (`09` + 9 digits). Errors appear next to each field. Duplicate emails get a friendly message with a link to find the existing ticket.
 - **Ticket page** (`/tickets/[code]?k=…`): event, date, time, venue, attendee name, status, ticket code and a QR code that contains only the ticket code. Built for phone screens.
 - **Find my ticket** (`/tickets/lookup`): ticket code + email *or* mobile. Any mismatch shows only "Ticket not found".
+- **Cancel a registration** from the ticket page ("Can't make it?"): the attendee types their registration email to confirm, so a forwarded ticket link alone can't cancel anyone. The ticket then shows "Cancelled", loses its QR code, and the spot is free again. The same email can register again later.
 
 ### Staff (sign-in required)
 - **Staff home** (`/staff`): who is signed in, and sign-out.
@@ -93,6 +95,7 @@ Sign in at `/staff/login` (also linked in the page footer). The password is stor
   - ! **Already checked in** (yellow) with the first check-in time
   - ✕ **Invalid ticket** (red) for unknown codes or codes from another event
 - **Events** (`/staff/events`, Organizer only for changes): create (`/staff/events/new`) and edit (`/staff/events/[id]/edit`) title, ticket prefix, description, venue, date, start and end time (Cebu time), capacity and status (**Draft**, **Published**, **Closed**). Draft and Closed events are hidden from attendees; Closed events take no new registrations, but existing tickets still open and still check in at the door.
+- **Cancel any registration** from the attendee list, with an "Are you sure?" step. The list shows when each cancellation happened and who did it (a staff name, or "the attendee"). Checked-in registrations can't be cancelled.
 - **Attendee lists** (`/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. Cards on phones, a table on wider screens.
 
 ## How the rules are enforced
@@ -113,6 +116,10 @@ Every rule is checked on the server. The disabled button and form messages are o
 | Capacity can't go below the number registered | `save_event()` counts Confirmed + Checked in while the event row is locked (the same lock `register_attendee()` takes, so a registration can't slip in between) |
 | Ticket prefix stays stable | Unique per event; `save_event()` refuses to change it once any ticket was issued |
 | An event with registrations can't go back to Draft | `save_event()` (close it instead, so ticket holders keep their event page) |
+| Cancel frees one spot | Cancelling only changes the status; capacity counts Confirmed + Checked in, so the spot is free at once |
+| Checked-in registrations can't be cancelled | `cancel_registration()` refuses them under a row lock, so a cancel and a check-in on the same ticket can't overlap |
+| Attendees cancel only their own registration | Private ticket link key **and** a matching registration email, checked again in `cancel_registration()` |
+| A cancelled ticket shows "Cancelled" when scanned | `check_in_ticket()` returns the ticket's status after confirming it belongs to the event |
 | Only Organizers manage events | `requireOrganizer()` in the event pages and the save action |
 | Passwords hashed | bcrypt (cost 12); unknown usernames are compared against a dummy hash so timing doesn't reveal valid usernames |
 | No SQL built from user input | All database access goes through the Supabase client or parameterized database functions |
@@ -190,7 +197,7 @@ Inside a slice:
 
 ## Known limitations
 
-- **Level 2 in progress:** event management is done; waitlist, cancellation, staff dashboard, CSV export and undo check-in are next. The database already has the `waitlisted/cancelled` statuses, and the check-in screen already has result cards for them.
+- **Level 2 in progress:** event management and cancellation are done; waitlist, staff dashboard, CSV export and undo check-in are next. The database already has the `waitlisted/cancelled` statuses, and the check-in screen already has result cards for them.
 - **Events are one day long.** The form takes one date with a start and end time, as in the brief; events that run past midnight aren't supported.
 - **No camera scanning yet** (Level 3). Check-in works by typing or with a USB/phone scanner that types the code.
 - **No rate limiting** on ticket lookup and check-in yet (Level 3).
@@ -229,8 +236,8 @@ Run on Nov 29, 2026, against the seed data, on a phone-sized screen (375 × 812)
 | 3 | Try to lower capacity below the number registered: blocked with a message | ✅ Pass (React Study Jam, 5 registered, capacity 4: "5 people are already registered, so capacity can't go below 5.") |
 | 4 | Fill an event, then join the waitlist and see your position | ⏳ Not built yet |
 | 5 | Scan a waitlisted ticket: "On waitlist — not confirmed" | ⏳ Not built yet |
-| 6 | Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled" | ⏳ Not built yet |
+| 6 | Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled" | ✅ Pass (`CDM-7K3P9Q` cancelled by the attendee: 28 → 29 of 30 spots left; `CDM-X8N4WE` cancelled by staff scans as red "Cancelled") |
 | 7 | Promote the first waitlisted person: they now check in successfully | ⏳ Not built yet |
-| 8 | Try to cancel a checked-in registration: blocked | ⏳ Not built yet |
+| 8 | Try to cancel a checked-in registration: blocked | ✅ Pass (`PYC-3VJ6MA`: the list shows "Checked in: can't be cancelled", and `cancel_registration()` returns `checked_in`) |
 | 9 | Undo a check-in: the ticket can be checked in again, and the undo is recorded | ⏳ Not built yet |
 | 10 | Dashboard counts match the attendee list. CSV export opens correctly in Excel | ⏳ Not built yet |

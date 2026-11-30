@@ -48,11 +48,21 @@ export function ResultCard({ result }: { result: CheckInResult }) {
       break;
     case "waitlisted":
       look = RED("On waitlist — not confirmed");
-      body = <p className="font-mono">{result.ticketCode}</p>;
+      body = (
+        <>
+          <p className="font-mono">{result.ticketCode}</p>
+          <p className="mt-1">This person is on the waitlist and has no confirmed spot. Do not let them in.</p>
+        </>
+      );
       break;
     case "cancelled":
       look = RED("Cancelled");
-      body = <p className="font-mono">{result.ticketCode}</p>;
+      body = (
+        <>
+          <p className="font-mono">{result.ticketCode}</p>
+          <p className="mt-1">This registration was cancelled, so the ticket is no longer valid. Do not let them in.</p>
+        </>
+      );
       break;
     case "not_event_day":
       look = RED("Not the event day");

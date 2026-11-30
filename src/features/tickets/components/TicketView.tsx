@@ -3,6 +3,8 @@ import { formatDate, formatDateTime, formatTimeRange } from "@/shared/time";
 import { getTicket, type TicketStatus } from "../queries";
 import { normalizeTicketCode } from "../schema";
 import { ticketQrSvg } from "../qr";
+import Link from "next/link";
+import { CancelTicketForm } from "./CancelTicketForm";
 import { TicketNotFound } from "./TicketNotFound";
 
 const STATUS: Record<TicketStatus, { label: string; className: string }> = {
@@ -41,6 +43,19 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
       </div>
 
       <div className="space-y-5 p-5">
+        {ticket.status === "cancelled" && (
+          <div role="status" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+            <p className="font-semibold">This registration is cancelled.</p>
+            <p className="mt-1">
+              The ticket no longer works at the door.{" "}
+              <Link href={`/events/${event.id}`} className="font-semibold underline">
+                See the event
+              </Link>{" "}
+              to register again if spots are open.
+            </p>
+          </div>
+        )}
+
         <dl className="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-1.5 text-sm">
           <dt className="font-medium text-gray-500">Name</dt>
           <dd className="font-semibold">{ticket.full_name}</dd>
@@ -82,6 +97,15 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
           </div>
         )}
       </div>
+
+      {(ticket.status === "confirmed" || ticket.status === "waitlisted") && (
+        <CancelTicketForm ticketCode={ticket.ticket_code} linkKey={linkKey} />
+      )}
+      {ticket.status === "checked_in" && (
+        <p className="border-t border-gray-100 px-5 py-3 text-sm text-gray-600">
+          You&apos;ve checked in, so this registration can no longer be cancelled.
+        </p>
+      )}
 
       <p className="border-t border-gray-100 bg-gray-50 px-5 py-3 text-xs text-gray-600">
         Lost this page? Find your ticket any time with your ticket code and email or mobile number.

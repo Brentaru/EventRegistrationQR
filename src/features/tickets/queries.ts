@@ -9,6 +9,7 @@ export type Ticket = {
   status: TicketStatus;
   checked_in_at: string | null;
   event: {
+    id: string;
     title: string;
     venue: string;
     starts_at: string;
@@ -24,7 +25,7 @@ export type Ticket = {
 export async function getTicket(ticketCode: string): Promise<Ticket | null> {
   const { data, error } = await db
     .from("registrations")
-    .select("ticket_code, full_name, status, checked_in_at, event:events(title, venue, starts_at, ends_at)")
+    .select("ticket_code, full_name, status, checked_in_at, event:events(id, title, venue, starts_at, ends_at)")
     .eq("ticket_code", ticketCode)
     .maybeSingle();
 
