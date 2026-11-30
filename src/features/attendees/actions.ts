@@ -34,3 +34,34 @@ export async function cancelRegistration(eventId: string, ticketCode: string): P
       return { error: "Registration not found for this event." };
   }
 }
+
+export type PromoteState = { error?: string };
+
+/**
+ * Staff move the first person on the waitlist to Confirmed. promote_next locks the event and
+ * re-counts, so it only works when a spot is really free, and always takes the person who has
+ * waited longest.
+ */
+export async function promoteNext(eventId: string): Promise<PromoteState> {
+  const staff = await requireStaff();
+
+  const { data, error } = await db.rpc("promote_next", { p_event_id: eventId, p_staff_id: staff.id });
+  if (error) {
+    console.error("promote_next failed:", error.message);
+    return { error: "Something went wrong. Please try again." };
+  }
+
+  const outcome = data as { result: string; ticket_code?: string };
+  switch (outcome.result) {
+    case "promoted":
+      redirect(`/staff/events/${eventId}?promoted=${encodeURIComponent(outcome.ticket_code!)}`);
+    case "no_spot":
+      return { error: "No free spot yet. Cancel a registration or raise the capacity first." };
+    case "empty":
+      return { error: "No one is on the waitlist." };
+    case "ended":
+      return { error: "This event has ended." };
+    default:
+      return { error: "Event not found." };
+  }
+}

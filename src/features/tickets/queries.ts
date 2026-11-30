@@ -8,6 +8,8 @@ export type Ticket = {
   full_name: string;
   status: TicketStatus;
   checked_in_at: string | null;
+  /** Set when staff moved this person up from the waitlist. */
+  promoted_at: string | null;
   event: {
     id: string;
     title: string;
@@ -25,12 +27,19 @@ export type Ticket = {
 export async function getTicket(ticketCode: string): Promise<Ticket | null> {
   const { data, error } = await db
     .from("registrations")
-    .select("ticket_code, full_name, status, checked_in_at, event:events(id, title, venue, starts_at, ends_at)")
+    .select("ticket_code, full_name, status, checked_in_at, promoted_at, event:events(id, title, venue, starts_at, ends_at)")
     .eq("ticket_code", ticketCode)
     .maybeSingle();
 
   if (error) throw new Error(`Could not load ticket: ${error.message}`);
   return data as Ticket | null;
+}
+
+/** Place in line for a waitlisted ticket (1 = next), or null if it isn't waitlisted. */
+export async function getWaitlistPosition(ticketCode: string): Promise<number | null> {
+  const { data, error } = await db.rpc("waitlist_position", { p_ticket_code: ticketCode });
+  if (error) throw new Error(`Could not load waitlist position: ${error.message}`);
+  return (data as number | null) ?? null;
 }
 
 /**

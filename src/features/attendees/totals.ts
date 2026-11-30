@@ -11,6 +11,14 @@ export function attendeeTotals(rows: Registration[]) {
   return { registered, checkedIn };
 }
 
+/**
+ * The waitlist in line order. Rows arrive sorted by registration time then id, the same order
+ * promote_next uses, so position 1 here is exactly who Promote will move up.
+ */
+export function waitlistOrder(rows: Registration[]): Registration[] {
+  return rows.filter((r) => r.status === "waitlisted");
+}
+
 /** Case-insensitive match on name or ticket code. */
 export function matchesSearch(row: Registration, q: string): boolean {
   const needle = q.trim().toLowerCase();

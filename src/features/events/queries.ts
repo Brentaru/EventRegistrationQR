@@ -11,9 +11,10 @@ export type EventSummary = {
   capacity: number;
   taken: number; // Confirmed + Checked in (Waitlisted and Cancelled don't count)
   checked_in: number;
+  waitlisted: number;
 };
 
-const COLUMNS = "id, title, description, venue, starts_at, ends_at, capacity, taken, checked_in";
+const COLUMNS = "id, title, description, venue, starts_at, ends_at, capacity, taken, checked_in, waitlisted";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Published events for attendees, soonest first. Past ones are included so the page can show them as "Ended". */

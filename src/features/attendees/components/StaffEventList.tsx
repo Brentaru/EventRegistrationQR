@@ -46,6 +46,11 @@ export async function StaffEventList() {
                 <p className="mt-2 text-sm">
                   <span className="font-semibold">{e.taken}</span> / {e.capacity} registered ·{" "}
                   <span className="font-semibold">{e.checked_in}</span> checked in
+                  {e.waitlisted > 0 && (
+                    <>
+                      {" "}· <span className="font-semibold text-amber-800">{e.waitlisted}</span> waitlisted
+                    </>
+                  )}
                 </p>
               </Link>
               <div className="flex gap-4 border-t border-gray-100 px-4 py-2 text-sm font-medium">

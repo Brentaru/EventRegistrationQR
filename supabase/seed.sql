@@ -3,11 +3,13 @@
 -- All times are Cebu time (Asia/Manila, UTC+8).
 
 -- ---------------------------------------------------------------------------
--- Demo staff account (login is in the README). Password is a bcrypt hash, cost 12.
+-- Demo staff accounts (logins are in the README). Passwords are bcrypt hashes, cost 12.
 -- ---------------------------------------------------------------------------
 insert into public.staff_users (name, username, password_hash, role) values
   ('Demo Organizer', 'organizer',
-   '$2b$12$ZXdBSZjyuYBof0hV.Elx8eBbWAFEf9c3yCV/pfFhmWgtY/FMuZ7ki', 'organizer')
+   '$2b$12$ZXdBSZjyuYBof0hV.Elx8eBbWAFEf9c3yCV/pfFhmWgtY/FMuZ7ki', 'organizer'),
+  ('Demo Door Staff', 'door',
+   '$2b$12$cUjJYB7tX6X6SDVZppOYHuwV9hUXSj7VdEwrYF439m.DYeQvsJfC.', 'door_staff')
 on conflict (username) do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -51,6 +53,9 @@ insert into public.registrations (event_id, full_name, email, mobile, ticket_cod
   ('a1000000-0000-4000-8000-000000000003', 'Angela Reyes',     'angela.reyes@example.com',  '09181234503', 'RSJ-W6ZB8N', 'confirmed', '2026-11-21 08:05:00+08', null),
   ('a1000000-0000-4000-8000-000000000003', 'Paolo Villanueva', 'paolo.v@example.com',       '09191234504', 'RSJ-K2RD7F', 'confirmed', '2026-11-22 15:30:00+08', null),
   ('a1000000-0000-4000-8000-000000000003', 'Kristine Lim',     'kristine.lim@example.com',  '09201234505', 'RSJ-T5GH9C', 'confirmed', '2026-11-23 19:45:00+08', null),
+  -- ...and two people waiting in line (#1 and #2)
+  ('a1000000-0000-4000-8000-000000000003', 'Nico Fernandez',   'nico.fernandez@example.com', '09271234506', 'RSJ-6QJM4P', 'waitlisted', '2026-11-24 08:30:00+08', null),
+  ('a1000000-0000-4000-8000-000000000003', 'Lea Ramos',        'lea.ramos@example.com',      '09281234507', 'RSJ-B3XV8K', 'waitlisted', '2026-11-24 12:10:00+08', null),
 
   -- Cebu Dev Meetup: a few registrations so the attendee list isn't empty
   ('a1000000-0000-4000-8000-000000000001', 'Carlo Mendoza',    'carlo.mendoza@example.com', '09171112233', 'CDM-7K3P9Q', 'confirmed', '2026-11-25 09:00:00+08', null),

@@ -1,6 +1,6 @@
 import { isValidTicketKey } from "@/shared/ticket-link";
 import { formatDate, formatDateTime, formatTimeRange } from "@/shared/time";
-import { getTicket, type TicketStatus } from "../queries";
+import { getTicket, getWaitlistPosition, type TicketStatus } from "../queries";
 import { normalizeTicketCode } from "../schema";
 import { ticketQrSvg } from "../qr";
 import Link from "next/link";
@@ -34,6 +34,7 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
   // Only a confirmed (or already used) ticket gets a QR code. Waitlisted and cancelled don't.
   const showQr = ticket.status === "confirmed" || ticket.status === "checked_in";
   const qrSvg = showQr ? await ticketQrSvg(ticket.ticket_code) : null;
+  const position = ticket.status === "waitlisted" ? await getWaitlistPosition(ticket.ticket_code) : null;
 
   return (
     <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -54,6 +55,30 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
               to register again if spots are open.
             </p>
           </div>
+        )}
+
+        {ticket.status === "waitlisted" && (
+          <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <p className="text-sm font-semibold">You&apos;re on the waitlist</p>
+            {position !== null && (
+              <p className="mt-1 text-3xl font-bold">
+                #{position} <span className="text-base font-semibold">in line</span>
+              </p>
+            )}
+            <p className="mt-2 text-sm">
+              You don&apos;t have a spot yet, so this ticket won&apos;t get you in. If a spot opens up, staff move the
+              first person in line up. Check this page again: your QR code appears here once you&apos;re confirmed.
+            </p>
+            <p className="mt-3 text-xs font-medium uppercase tracking-wide text-amber-900">Ticket code</p>
+            <p className="font-mono text-2xl font-bold tracking-wider">{ticket.ticket_code}</p>
+            <p className="mt-1 text-xs">Keep this code to find this page again.</p>
+          </div>
+        )}
+
+        {ticket.status === "confirmed" && ticket.promoted_at && (
+          <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+            <span aria-hidden="true">✓ </span>A spot opened up and you&apos;re off the waitlist. Your ticket is confirmed.
+          </p>
         )}
 
         <dl className="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-1.5 text-sm">

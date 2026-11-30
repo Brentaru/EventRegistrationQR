@@ -18,6 +18,7 @@ export default function AttendeeListPage({ params, searchParams }: PageProps<"/s
             q={typeof query.q === "string" ? query.q : ""}
             saved={query.saved === "created" || query.saved === "updated" ? query.saved : undefined}
             cancelled={typeof query.cancelled === "string" ? query.cancelled : undefined}
+            promoted={typeof query.promoted === "string" ? query.promoted : undefined}
           />
         ))}
       </Suspense>

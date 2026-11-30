@@ -20,3 +20,9 @@ export function spotsLabel(event: EventSummary, availability: Availability): str
   const n = availability.spotsLeft;
   return `${n} of ${event.capacity} ${event.capacity === 1 ? "spot" : "spots"} left`;
 }
+
+/** "2 people on the waitlist", or null when nobody is waiting. */
+export function waitlistLabel(event: EventSummary): string | null {
+  if (event.waitlisted === 0) return null;
+  return `${event.waitlisted} ${event.waitlisted === 1 ? "person" : "people"} on the waitlist`;
+}

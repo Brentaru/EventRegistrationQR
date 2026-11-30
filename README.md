@@ -55,7 +55,8 @@ In the Supabase dashboard, open **SQL Editor** and run these files in order:
 2. `supabase/migrations/20261129000000_index_checked_in_by.sql`: one extra index
 3. `supabase/migrations/20261130000000_event_management.sql`: unique ticket prefixes and the `save_event` function
 4. `supabase/migrations/20261201000000_cancel_registration.sql`: who cancelled and when, and the `cancel_registration` function
-5. `supabase/seed.sql`: demo events, registrations and the staff account (safe to run again)
+5. `supabase/migrations/20261202000000_waitlist.sql`: the waitlist option in `register_attendee`, plus `promote_next` and `waitlist_position`
+6. `supabase/seed.sql`: demo events, registrations and the staff accounts (safe to run again)
 
 With the Supabase CLI instead: `supabase db push`, then run `seed.sql`.
 
@@ -64,28 +65,30 @@ With the Supabase CLI instead: `supabase db push`, then run `seed.sql`.
 | Event | Date (Cebu time) | Capacity | Seeded | Purpose |
 |---|---|---|---|---|
 | Cebu Dev Meetup 2026 | Sat, Dec 12, 2026 · 1:00–5:00 PM | 30 | 2 registered | Main demo event |
-| React Study Jam (Small Group) | Sat, Dec 19, 2026 · 9:00 AM–12:00 PM | 5 | 5 registered | Shows **Full** |
+| React Study Jam (Small Group) | Sat, Dec 19, 2026 · 9:00 AM–12:00 PM | 5 | 5 registered + 2 waitlisted | Shows **Full** and the waitlist |
 | Cebu UX & Design Night | Sat, Jan 16, 2027 · 6:00–9:00 PM | 50 | 0 | Second event |
 | Python Cebu Meetup | Sun, Nov 8, 2026 · 2:00–5:00 PM | 40 | 2 (1 checked in) | Shows **Ended** |
 
-Seeded ticket codes for testing check-in: `CDM-7K3P9Q`, `CDM-X8N4WE` (Cebu Dev Meetup), `RSJ-4H7KQ2` (React Study Jam, a different event).
+Seeded ticket codes for testing check-in: `CDM-7K3P9Q`, `CDM-X8N4WE` (Cebu Dev Meetup), `RSJ-4H7KQ2` (React Study Jam, a different event). Waitlisted: `RSJ-6QJM4P` (Nico Fernandez, #1) and `RSJ-B3XV8K` (Lea Ramos, #2).
 
 ## Demo staff login
 
 | Username | Password | Role |
 |---|---|---|
 | `organizer` | `CebuDev2026!` | Organizer |
+| `door` | `DoorStaff2026!` | Door staff (check-in, attendee lists, cancel and promote; can't create or edit events) |
 
-Sign in at `/staff/login` (also linked in the page footer). The password is stored only as a bcrypt hash (cost 12).
+Sign in at `/staff/login` (also linked in the page footer). Passwords are stored only as bcrypt hashes (cost 12).
 
 ## Features
 
 ### Attendee
 - **Event list** (`/`): upcoming events with date, Cebu time, venue and "12 of 30 spots left". Full events show **Full**; past events are listed under "Past events" and marked **Ended**.
-- **Event details** (`/events/[id]`): description and a **Register** button, disabled with a reason when the event is full or has ended.
+- **Event details** (`/events/[id]`): description and a **Register** button. A full event offers **Join the waitlist** instead and shows how many people are waiting; an ended event has a disabled button with the reason.
 - **Registration** (`/events/[id]/register`): full name, email and mobile (`09` + 9 digits). Errors appear next to each field. Duplicate emails get a friendly message with a link to find the existing ticket.
 - **Ticket page** (`/tickets/[code]?k=…`): event, date, time, venue, attendee name, status, ticket code and a QR code that contains only the ticket code. Built for phone screens.
 - **Find my ticket** (`/tickets/lookup`): ticket code + email *or* mobile. Any mismatch shows only "Ticket not found".
+- **Waitlist**: when an event is full, people can choose to join the waitlist (nobody lands on it without choosing). If the last spot goes while someone is filling in the form, they see "Sorry, this event just filled up" and the button becomes **Join the waitlist**, keeping what they typed. A waitlisted ticket shows the person's place in line (**#2 in line**) and the ticket code, but no QR code. Once staff promote them, the same page shows the QR code.
 - **Cancel a registration** from the ticket page ("Can't make it?"): the attendee types their registration email to confirm, so a forwarded ticket link alone can't cancel anyone. The ticket then shows "Cancelled", loses its QR code, and the spot is free again. The same email can register again later.
 
 ### Staff (sign-in required)
@@ -94,8 +97,10 @@ Sign in at `/staff/login` (also linked in the page footer). The password is stor
   - ✓ **Checked in** (green) with the attendee's name
   - ! **Already checked in** (yellow) with the first check-in time
   - ✕ **Invalid ticket** (red) for unknown codes or codes from another event
+  - ✕ **On waitlist — not confirmed** and ✕ **Cancelled** (red), both with "Do not let them in"
 - **Events** (`/staff/events`, Organizer only for changes): create (`/staff/events/new`) and edit (`/staff/events/[id]/edit`) title, ticket prefix, description, venue, date, start and end time (Cebu time), capacity and status (**Draft**, **Published**, **Closed**). Draft and Closed events are hidden from attendees; Closed events take no new registrations, but existing tickets still open and still check in at the door.
 - **Cancel any registration** from the attendee list, with an "Are you sure?" step. The list shows when each cancellation happened and who did it (a staff name, or "the attendee"). Checked-in registrations can't be cancelled.
+- **Promote from the waitlist** on the attendee list: a waitlist panel shows who is next in line. When a spot is free, **Promote {name}** (with an "Are you sure?" step) moves that person to Confirmed; otherwise it explains that a cancel or a higher capacity is needed first. Waitlisted rows show their place (**Waitlisted #1**), and promoted rows show when and by whom.
 - **Attendee lists** (`/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. Cards on phones, a table on wider screens.
 
 ## How the rules are enforced
@@ -120,6 +125,10 @@ Every rule is checked on the server. The disabled button and form messages are o
 | Checked-in registrations can't be cancelled | `cancel_registration()` refuses them under a row lock, so a cancel and a check-in on the same ticket can't overlap |
 | Attendees cancel only their own registration | Private ticket link key **and** a matching registration email, checked again in `cancel_registration()` |
 | A cancelled ticket shows "Cancelled" when scanned | `check_in_ticket()` returns the ticket's status after confirming it belongs to the event |
+| Waitlist only by choice | `register_attendee()` returns `full` and saves nothing unless the person chose the waitlist (`p_join_waitlist`) |
+| Waitlisted tickets don't get in | No QR code on the ticket page, and `check_in_ticket()` returns `waitlisted` |
+| Promote takes the first in line, only into a free spot | `promote_next()` locks the event row (the same lock as `register_attendee()`), re-counts Confirmed + Checked in, then takes the oldest waitlisted registration (`registered_at`, then `id`). Two staff pressing Promote at once can't overfill the event |
+| Place in line matches who Promote picks | `waitlist_position()` and the attendee list use the same order as `promote_next()` |
 | Only Organizers manage events | `requireOrganizer()` in the event pages and the save action |
 | Passwords hashed | bcrypt (cost 12); unknown usernames are compared against a dummy hash so timing doesn't reveal valid usernames |
 | No SQL built from user input | All database access goes through the Supabase client or parameterized database functions |
@@ -175,13 +184,13 @@ src/
     tickets/        03 Ticket page, QR code, ticket lookup
     staff-auth/     04 Staff sign-in, session cookie
     check-in/       05 Check-in screen
-    attendees/      06 Attendee list
+    attendees/      06 Attendee list (09 staff cancel, 08 waitlist promote)
     event-management/ 07 Create, edit and close events
   shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links.
   proxy.ts        Fast sign-in check that sends signed-out visitors away from /staff pages.
 supabase/
   migrations/     Tables, constraints and the register/check-in database functions.
-  seed.sql        Demo events, registrations and staff account.
+  seed.sql        Demo events, registrations and staff accounts.
 ```
 
 Inside a slice:
@@ -197,7 +206,8 @@ Inside a slice:
 
 ## Known limitations
 
-- **Level 2 in progress:** event management and cancellation are done; waitlist, staff dashboard, CSV export and undo check-in are next. The database already has the `waitlisted/cancelled` statuses, and the check-in screen already has result cards for them.
+- **Level 2 in progress:** event management, cancellation and the waitlist are done; the staff dashboard, CSV export and undo check-in are next.
+- **No automatic promotion or emails.** Staff promote people by hand, and a promoted person sees it the next time they open their ticket page (there is no email or SMS).
 - **Events are one day long.** The form takes one date with a start and end time, as in the brief; events that run past midnight aren't supported.
 - **No camera scanning yet** (Level 3). Check-in works by typing or with a USB/phone scanner that types the code.
 - **No rate limiting** on ticket lookup and check-in yet (Level 3).
@@ -208,7 +218,7 @@ Inside a slice:
 
 ## Acceptance checklist
 
-Run on Nov 29, 2026, against the seed data, on a phone-sized screen (375 × 812).
+Level 1 run on Nov 29, 2026; Level 2 checks on Nov 30, 2026. All against the seed data, on a phone-sized screen (375 × 812).
 
 ### Level 1
 
@@ -234,10 +244,10 @@ Run on Nov 29, 2026, against the seed data, on a phone-sized screen (375 × 812)
 | 1 | Create a Draft event: attendees cannot see it. Publish it: it appears | ✅ Pass (hidden from the list and its link shows "Event not found"; listed once Published) |
 | 2 | Try to save an event whose end time is before its start time: blocked | ✅ Pass ("End time must be after the start time.") |
 | 3 | Try to lower capacity below the number registered: blocked with a message | ✅ Pass (React Study Jam, 5 registered, capacity 4: "5 people are already registered, so capacity can't go below 5.") |
-| 4 | Fill an event, then join the waitlist and see your position | ⏳ Not built yet |
-| 5 | Scan a waitlisted ticket: "On waitlist — not confirmed" | ⏳ Not built yet |
+| 4 | Fill an event, then join the waitlist and see your position | ✅ Pass (React Study Jam: joined as #3 in line, ticket code shown, no QR. Also, with the form open while the last spot went: "Sorry, this event just filled up", then **Join the waitlist** gave #1 in line) |
+| 5 | Scan a waitlisted ticket: "On waitlist — not confirmed" | ✅ Pass (`RSJ-6QJM4P` as the door-staff account: red card, "Do not let them in") |
 | 6 | Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled" | ✅ Pass (`CDM-7K3P9Q` cancelled by the attendee: 28 → 29 of 30 spots left; `CDM-X8N4WE` cancelled by staff scans as red "Cancelled") |
-| 7 | Promote the first waitlisted person: they now check in successfully | ⏳ Not built yet |
+| 7 | Promote the first waitlisted person: they now check in successfully | ✅ Pass (with no spot free, Promote isn't offered; after cancelling `RSJ-4H7KQ2`, **Promote Nico Fernandez** confirmed `RSJ-6QJM4P`, the rest moved up to #1 and #2, and the scan showed green "Checked in") |
 | 8 | Try to cancel a checked-in registration: blocked | ✅ Pass (`PYC-3VJ6MA`: the list shows "Checked in: can't be cancelled", and `cancel_registration()` returns `checked_in`) |
 | 9 | Undo a check-in: the ticket can be checked in again, and the undo is recorded | ⏳ Not built yet |
 | 10 | Dashboard counts match the attendee list. CSV export opens correctly in Excel | ⏳ Not built yet |

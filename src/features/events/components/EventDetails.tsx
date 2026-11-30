@@ -1,21 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublishedEvent } from "../queries";
-import { getAvailability, spotsLabel } from "../availability";
+import { getAvailability, spotsLabel, waitlistLabel } from "../availability";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { EventMeta } from "./EventMeta";
 
-const REASONS = {
-  full: "This event is full. All spots have been taken.",
-  ended: "This event has ended. Registration is closed.",
-} as const;
 
 export async function EventDetails({ id }: { id: string }) {
   const event = await getPublishedEvent(id);
   if (!event) notFound();
 
   const availability = getAvailability(event);
-  const canRegister = availability.state === "open";
+  const waiting = waitlistLabel(event);
 
   return (
     <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -33,6 +29,9 @@ export async function EventDetails({ id }: { id: string }) {
           }`}
         >
           {spotsLabel(event, availability)}
+          {availability.state === "full" && waiting && (
+            <span className="font-normal text-gray-600"> · {waiting}</span>
+          )}
         </p>
       )}
 
@@ -41,14 +40,29 @@ export async function EventDetails({ id }: { id: string }) {
       )}
 
       <div className="mt-6">
-        {canRegister ? (
+        {availability.state === "open" && (
           <Link
             href={`/events/${event.id}/register`}
             className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-center text-base font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
             Register
           </Link>
-        ) : (
+        )}
+        {availability.state === "full" && (
+          <>
+            <Link
+              href={`/events/${event.id}/register`}
+              aria-describedby="waitlist-note"
+              className="block w-full rounded-lg border-2 border-blue-600 bg-white px-4 py-3 text-center text-base font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            >
+              Join the waitlist
+            </Link>
+            <p id="waitlist-note" className="mt-2 text-center text-sm text-gray-600">
+              All spots are taken. If one opens up, the first person on the waitlist gets it.
+            </p>
+          </>
+        )}
+        {availability.state === "ended" && (
           <>
             {/* A real disabled button: it can't be clicked or tabbed to. The server still re-checks capacity on save. */}
             <button
@@ -57,10 +71,10 @@ export async function EventDetails({ id }: { id: string }) {
               aria-describedby="register-closed-reason"
               className="block w-full cursor-not-allowed rounded-lg bg-gray-200 px-4 py-3 text-center text-base font-semibold text-gray-500"
             >
-              {availability.state === "full" ? "Full" : "Registration closed"}
+              Registration closed
             </button>
             <p id="register-closed-reason" className="mt-2 text-center text-sm text-gray-600">
-              {REASONS[availability.state]}
+              This event has ended. Registration is closed.
             </p>
           </>
         )}

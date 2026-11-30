@@ -59,12 +59,19 @@ function Field({ name, label, hint, type, autoComplete, inputMode, placeholder, 
   );
 }
 
-export function RegisterForm({ eventId }: { eventId: string }) {
+/**
+ * waitlist: the event is already full when the page loads. The form also switches to waitlist
+ * mode on its own if the last spot goes while someone is typing ("just filled up").
+ */
+export function RegisterForm({ eventId, waitlist = false }: { eventId: string; waitlist?: boolean }) {
   const [state, formAction, pending] = useActionState(registerAttendee.bind(null, eventId), {});
+  const joining = waitlist || state.offerWaitlist === true;
 
   return (
     // noValidate: show our own clear messages next to each field instead of the browser's pop-ups.
     <form action={formAction} noValidate className="space-y-5">
+      {joining && <input type="hidden" name="joinWaitlist" value="1" />}
+
       {state.message && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           <p className="font-semibold">{state.message}</p>
@@ -112,8 +119,14 @@ export function RegisterForm({ eventId }: { eventId: string }) {
         disabled={pending}
         className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-base font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:bg-blue-400"
       >
-        {pending ? "Registering…" : "Register and get my ticket"}
+        {pending ? (joining ? "Joining…" : "Registering…") : joining ? "Join the waitlist" : "Register and get my ticket"}
       </button>
+      {joining && (
+        <p className="text-center text-sm text-gray-600">
+          You won&apos;t have a spot yet. You&apos;ll get a ticket code now, and the QR code appears on your ticket page if
+          staff move you up.
+        </p>
+      )}
     </form>
   );
 }

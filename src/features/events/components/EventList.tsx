@@ -28,6 +28,7 @@ function EventCard({ event, now }: { event: EventSummary; now: Date }) {
             }`}
           >
             {spotsLabel(event, availability)}
+            {availability.state === "full" && <span className="font-normal text-gray-600"> · Waitlist open</span>}
           </p>
         )}
       </Link>

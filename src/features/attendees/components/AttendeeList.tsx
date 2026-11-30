@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/features/staff-auth/session";
 import { formatDate, formatDateTime, formatTimeRange } from "@/shared/time";
 import { getStaffEvent, listRegistrations, type Registration } from "../queries";
-import { attendeeTotals, matchesSearch } from "../totals";
+import { attendeeTotals, matchesSearch, waitlistOrder } from "../totals";
 import { CancelRegistrationButton } from "./CancelRegistrationButton";
 import { EventStatusBadge } from "./EventStatusBadge";
+import { PromoteButton } from "./PromoteButton";
 
 const STATUS: Record<Registration["status"], { label: string; className: string }> = {
   confirmed: { label: "Not checked in", className: "bg-gray-100 text-gray-800 ring-gray-500/20" },
@@ -14,14 +15,63 @@ const STATUS: Record<Registration["status"], { label: string; className: string 
   cancelled: { label: "Cancelled", className: "bg-red-50 text-red-800 ring-red-600/20" },
 };
 
-function StatusBadge({ row }: { row: Registration }) {
+function StatusBadge({ row, position }: { row: Registration; position?: number }) {
   const s = STATUS[row.status];
   return (
     <span
       className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${s.className}`}
     >
       {s.label}
+      {position !== undefined && ` #${position}`}
     </span>
+  );
+}
+
+function PromotedNote({ row }: { row: Registration }) {
+  if (!row.promoted_at) return null;
+  return (
+    <p className="mt-1 text-xs text-gray-600">
+      Promoted from waitlist {formatDateTime(row.promoted_at)}
+      {row.promoted_by_name && ` by ${row.promoted_by_name}`}
+    </p>
+  );
+}
+
+/** Who is waiting, and the Promote button when a spot is free. */
+function WaitlistPanel({ eventId, waitlist, spotsFree, ended }: {
+  eventId: string;
+  waitlist: Registration[];
+  spotsFree: number;
+  ended: boolean;
+}) {
+  if (waitlist.length === 0) return null;
+  const next = waitlist[0];
+  return (
+    <section aria-labelledby="waitlist-heading" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+      <h2 id="waitlist-heading" className="font-semibold text-amber-950">
+        Waitlist · {waitlist.length} waiting
+      </h2>
+      <p className="mt-1 text-sm text-amber-950">
+        Next in line: <span className="font-semibold">{next.full_name}</span>{" "}
+        <span className="font-mono">{next.ticket_code}</span>, waiting since {formatDateTime(next.registered_at)}
+      </p>
+      <div className="mt-3">
+        {ended ? (
+          <p className="text-sm text-gray-700">The event has ended, so no one can be promoted.</p>
+        ) : spotsFree > 0 ? (
+          <>
+            <p className="mb-2 text-sm font-semibold text-emerald-800">
+              {spotsFree} {spotsFree === 1 ? "spot is" : "spots are"} free.
+            </p>
+            <PromoteButton eventId={eventId} name={next.full_name} />
+          </>
+        ) : (
+          <p className="text-sm text-gray-700">
+            No free spot. Once someone cancels or the capacity goes up, you can promote the next person here.
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -56,9 +106,9 @@ function Stat({ label, value, of }: { label: string; value: number; of: number }
   );
 }
 
-type Props = { eventId: string; q: string; saved?: "created" | "updated"; cancelled?: string };
+type Props = { eventId: string; q: string; saved?: "created" | "updated"; cancelled?: string; promoted?: string };
 
-export async function AttendeeList({ eventId, q, saved, cancelled }: Props) {
+export async function AttendeeList({ eventId, q, saved, cancelled, promoted }: Props) {
   const staff = await requireStaff(); // the real access check: this page shows emails and mobile numbers
   const event = await getStaffEvent(eventId);
   if (!event) notFound();
@@ -67,6 +117,9 @@ export async function AttendeeList({ eventId, q, saved, cancelled }: Props) {
   const { registered, checkedIn } = attendeeTotals(rows); // totals always cover the whole event
   const shown = rows.filter((r) => matchesSearch(r, q));
   const searching = q.trim() !== "";
+  const waitlist = waitlistOrder(rows);
+  const positionOf = new Map(waitlist.map((r, i) => [r.id, i + 1]));
+  const promotedRow = promoted ? rows.find((r) => r.ticket_code === promoted) : undefined;
 
   return (
     <div className="space-y-5">
@@ -80,6 +133,13 @@ export async function AttendeeList({ eventId, q, saved, cancelled }: Props) {
         <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
           <span aria-hidden="true">✓ </span>
           Registration <span className="font-mono">{cancelled}</span> cancelled. Its spot is free again.
+        </p>
+      )}
+      {promotedRow && (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+          <span aria-hidden="true">✓ </span>
+          {promotedRow.full_name} (<span className="font-mono">{promotedRow.ticket_code}</span>) is off the waitlist and
+          confirmed. Their ticket now has a QR code and checks in at the door.
         </p>
       )}
 
@@ -107,6 +167,13 @@ export async function AttendeeList({ eventId, q, saved, cancelled }: Props) {
         <Stat label="Registered / capacity" value={registered} of={event.capacity} />
         <Stat label="Checked in / registered" value={checkedIn} of={registered} />
       </div>
+
+      <WaitlistPanel
+        eventId={event.id}
+        waitlist={waitlist}
+        spotsFree={Math.max(event.capacity - registered, 0)}
+        ended={new Date(event.ends_at) <= new Date()}
+      />
 
       {/* Plain GET form: the search goes in the URL (?q=…), so it survives a refresh. */}
       <form method="get" role="search" className="flex gap-2">
@@ -154,7 +221,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled }: Props) {
               <li key={r.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-semibold">{r.full_name}</p>
-                  <StatusBadge row={r} />
+                  <StatusBadge row={r} position={positionOf.get(r.id)} />
                 </div>
                 <p className="font-mono text-sm">{r.ticket_code}</p>
                 <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-0.5 text-sm">
@@ -172,6 +239,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled }: Props) {
                   )}
                 </dl>
                 <CancelledNote row={r} />
+                <PromotedNote row={r} />
                 <div className="mt-3">
                   <RowAction eventId={event.id} row={r} />
                 </div>
@@ -204,11 +272,12 @@ export async function AttendeeList({ eventId, q, saved, cancelled }: Props) {
                     <td className="whitespace-nowrap px-4 py-3 font-mono">{r.ticket_code}</td>
                     <td className="whitespace-nowrap px-4 py-3">{formatDateTime(r.registered_at)}</td>
                     <td className="px-4 py-3">
-                      <StatusBadge row={r} />
+                      <StatusBadge row={r} position={positionOf.get(r.id)} />
                       {r.checked_in_at && (
                         <p className="mt-1 whitespace-nowrap text-xs text-gray-600">{formatDateTime(r.checked_in_at)}</p>
                       )}
                       <CancelledNote row={r} />
+                      <PromotedNote row={r} />
                     </td>
                     <td className="px-4 py-3">
                       <RowAction eventId={event.id} row={r} />

@@ -10,6 +10,8 @@ export type RegisterState = {
   message?: string;
   /** Points the "already registered" message at the ticket lookup page. */
   showLookupLink?: boolean;
+  /** The last spot went while they were filling in the form: switch the form to "Join the waitlist". */
+  offerWaitlist?: boolean;
   /** One message per field, shown next to that field. */
   fieldErrors?: Partial<Record<RegistrationField, string>>;
   /** What the person typed, so the form keeps it after an error. */
@@ -17,7 +19,7 @@ export type RegisterState = {
 };
 
 type RegisterResult =
-  | { result: "ok"; ticket_code: string }
+  | { result: "ok" | "waitlisted"; ticket_code: string }
   | { result: "duplicate" | "full" | "ended" | "not_open" | "event_not_found" };
 
 /**
@@ -25,6 +27,9 @@ type RegisterResult =
  * form messages on screen are only a convenience. Capacity, duplicates and the ticket code are
  * handled inside the database function register_attendee, which locks the event row so two
  * people can't take the last spot at the same time.
+ *
+ * joinWaitlist=1 means the person chose the waitlist. Without it, a full event saves nothing
+ * and the form asks them first, so nobody lands on the waitlist without choosing it.
  */
 export async function registerAttendee(
   eventId: string,
@@ -48,11 +53,13 @@ export async function registerAttendee(
   }
 
   const { fullName, email, mobile } = parsed.data;
+  const joinWaitlist = formData.get("joinWaitlist") === "1";
   const { data, error } = await db.rpc("register_attendee", {
     p_event_id: eventId,
     p_full_name: fullName,
     p_email: email,
     p_mobile: mobile,
+    p_join_waitlist: joinWaitlist,
   });
 
   if (error) {
@@ -63,7 +70,8 @@ export async function registerAttendee(
   const outcome = data as RegisterResult;
   switch (outcome.result) {
     case "ok":
-      // redirect() ends the action here; the person lands on their ticket.
+    case "waitlisted":
+      // redirect() ends the action here; the person lands on their ticket (or waitlist place).
       redirect(ticketPath(outcome.ticket_code));
     case "duplicate":
       return {
@@ -73,7 +81,11 @@ export async function registerAttendee(
         values,
       };
     case "full":
-      return { message: "Sorry, this event just filled up. There are no spots left.", values };
+      return {
+        message: "Sorry, this event just filled up. You can join the waitlist instead.",
+        offerWaitlist: true,
+        values,
+      };
     case "ended":
       return { message: "This event has ended, so registration is closed.", values };
     case "not_open":
