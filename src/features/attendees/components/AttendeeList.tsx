@@ -179,14 +179,23 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
             <h1 className="text-2xl font-bold">{event.title}</h1>
             <EventStatusBadge event={event} />
           </div>
-          {staff.role === "organizer" && (
-            <Link
-              href={`/staff/events/${event.id}/edit`}
+          <div className="flex flex-wrap gap-2">
+            {/* A plain link: the route sends the file as a download. */}
+            <a
+              href={`/staff/events/${event.id}/export`}
               className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50"
             >
-              Edit event
-            </Link>
-          )}
+              Export CSV
+            </a>
+            {staff.role === "organizer" && (
+              <Link
+                href={`/staff/events/${event.id}/edit`}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50"
+              >
+                Edit event
+              </Link>
+            )}
+          </div>
         </div>
         <p className="text-sm text-gray-600">
           {formatDate(event.starts_at)} · {formatTimeRange(event.starts_at, event.ends_at)} (Cebu time) · {event.venue}

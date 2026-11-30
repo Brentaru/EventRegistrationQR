@@ -84,3 +84,14 @@ export function toTimeInput(d: DateInput): string {
 export function fromCebuInputs(date: string, time: string): string {
   return `${date}T${time}:00+08:00`;
 }
+
+// ---------------------------------------------------------------------------
+// CSV export. "2026-11-24 08:30" in Cebu time: Excel and Google Sheets read it as a date and
+// time, and it sorts correctly even as plain text.
+// ---------------------------------------------------------------------------
+
+/** "2026-11-24 08:30" (Cebu time, 24-hour), or "" when there is no time */
+export function formatCsvDateTime(d: DateInput | null): string {
+  if (!d) return "";
+  return `${toDateInput(d)} ${toTimeInput(d)}`;
+}

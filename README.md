@@ -4,7 +4,7 @@ A web app where an organizer's events have a set capacity, attendees register an
 
 | | |
 |---|---|
-| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). Level 2 in progress. |
+| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). **Level 2: built** (all 10 checks pass). |
 | **Stack** | Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres · Zod · bcrypt · jose · qrcode |
 | **Time zone** | Cebu time (Asia/Manila, UTC+8), 12-hour AM/PM on screen |
 
@@ -57,7 +57,8 @@ In the Supabase dashboard, open **SQL Editor** and run these files in order:
 4. `supabase/migrations/20261201000000_cancel_registration.sql`: who cancelled and when, and the `cancel_registration` function
 5. `supabase/migrations/20261202000000_waitlist.sql`: the waitlist option in `register_attendee`, plus `promote_next` and `waitlist_position`
 6. `supabase/migrations/20261203000000_undo_check_in.sql`: the `audit_logs` table and the `undo_check_in` function
-7. `supabase/seed.sql`: demo events, registrations and the staff accounts (safe to run again)
+7. `supabase/migrations/20261204000000_dashboard_counts.sql`: a `cancelled` count on the `event_summaries` view, for the dashboard
+8. `supabase/seed.sql`: demo events, registrations and the staff accounts (safe to run again)
 
 With the Supabase CLI instead: `supabase db push`, then run `seed.sql`.
 
@@ -94,12 +95,15 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 
 ### Staff (sign-in required)
 - **Staff home** (`/staff`): who is signed in, and sign-out.
+- **Dashboard** (`/staff/dashboard`): one card per upcoming or current event with capacity (and spots left), confirmed (includes checked in), checked in, waitlisted, cancelled and no-shows (confirmed but not checked in; shown as "–" until the event starts). **Show past events** adds the events that have ended. Each card links to the attendee list, the check-in screen and the CSV export.
+- **CSV export** (`/staff/events/[id]/export`, also a button on the attendee list): every registration of one event with name, email, mobile, ticket code, status, waitlist position and the registered / checked-in / cancelled / promoted times in Cebu time. Made for Excel: UTF-8 with a byte order mark (so "Peña" stays "Peña"), mobiles keep their leading 0, times open as real dates, and cells that start with `=`, `+`, `-` or `@` are escaped so Excel never runs them as formulas.
 - **Check-in** (`/staff/check-in`): choose an event, then type or scan a code (works with USB/phone scanners that type the code and press Enter). Results:
   - ✓ **Checked in** (green) with the attendee's name
   - ! **Already checked in** (yellow) with the first check-in time
   - ✕ **Invalid ticket** (red) for unknown codes or codes from another event
   - ✕ **On waitlist — not confirmed** and ✕ **Cancelled** (red), both with "Do not let them in"
   - **Undo check-in** on Checked in and Already checked in results, for a wrong scan (with an "Are you sure?" step). The card then shows ↺ **Check-in undone**, and the ticket can be checked in again.
+  - A live counter above the code box (**18 / 25 checked in**, with a progress bar). It updates straight after each check-in or undo on this phone, and every 10 seconds from the server, so check-ins on other phones at the door show up too.
 - **Events** (`/staff/events`, Organizer only for changes): create (`/staff/events/new`) and edit (`/staff/events/[id]/edit`) title, ticket prefix, description, venue, date, start and end time (Cebu time), capacity and status (**Draft**, **Published**, **Closed**). Draft and Closed events are hidden from attendees; Closed events take no new registrations, but existing tickets still open and still check in at the door.
 - **Cancel any registration** from the attendee list, with an "Are you sure?" step. The list shows when each cancellation happened and who did it (a staff name, or "the attendee"). Checked-in registrations can't be cancelled.
 - **Promote from the waitlist** on the attendee list: a waitlist panel shows who is next in line. When a spot is free, **Promote {name}** (with an "Are you sure?" step) moves that person to Confirmed; otherwise it explains that a cancel or a higher capacity is needed first. Waitlisted rows show their place (**Waitlisted #1**), and promoted rows show when and by whom.
@@ -184,7 +188,7 @@ details         jsonb (the check-in that was undone: time and staff)
 created_at      timestamptz
 ```
 
-- **`event_summaries`** (view): every event plus `taken` (Confirmed + Checked in), `checked_in` and `waitlisted` counts.
+- **`event_summaries`** (view): every event plus `taken` (Confirmed + Checked in), `checked_in`, `waitlisted` and `cancelled` counts. The dashboard, the attendee list header and the check-in counter all read it, so they always agree. No-shows are `taken - checked_in` once the event has started.
 - **Constraints:** `ends_at > starts_at`, `capacity ≥ 1`, lower-case email, mobile format, unique ticket code, one active registration per email per event.
 - **Times** are `timestamptz` (an exact moment in time). Seed data is written in `+08:00`, and every screen formats times in `Asia/Manila`, whatever the server's or the phone's own time zone.
 
@@ -203,6 +207,7 @@ src/
     check-in/       05 Check-in screen (11 undo check-in)
     attendees/      06 Attendee list (09 staff cancel, 08 waitlist promote)
     event-management/ 07 Create, edit and close events
+    dashboard/      10 Staff dashboard and CSV export
   shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links.
   proxy.ts        Fast sign-in check that sends signed-out visitors away from /staff pages.
 supabase/
@@ -223,7 +228,8 @@ Inside a slice:
 
 ## Known limitations
 
-- **Level 2 in progress:** event management, cancellation, the waitlist and undo check-in are done; the staff dashboard and CSV export are next.
+- **The dashboard isn't live.** Its counts are fresh each time the page loads; only the check-in screen counter refreshes by itself (every 10 seconds).
+- **Excel shows `########` in the time columns** until the column is widened (double-click the column border). They are real date-times, so they sort and filter correctly.
 - **No automatic promotion or emails.** Staff promote people by hand, and a promoted person sees it the next time they open their ticket page (there is no email or SMS).
 - **Events are one day long.** The form takes one date with a start and end time, as in the brief; events that run past midnight aren't supported.
 - **No camera scanning yet** (Level 3). Check-in works by typing or with a USB/phone scanner that types the code.
@@ -267,4 +273,4 @@ Level 1 run on Nov 29, 2026; Level 2 checks on Nov 30, 2026. All against the see
 | 7 | Promote the first waitlisted person: they now check in successfully | ✅ Pass (with no spot free, Promote isn't offered; after cancelling `RSJ-4H7KQ2`, **Promote Nico Fernandez** confirmed `RSJ-6QJM4P`, the rest moved up to #1 and #2, and the scan showed green "Checked in") |
 | 8 | Try to cancel a checked-in registration: blocked | ✅ Pass (`PYC-3VJ6MA`: the list shows "Checked in: can't be cancelled", and `cancel_registration()` returns `checked_in`) |
 | 9 | Undo a check-in: the ticket can be checked in again, and the undo is recorded | ✅ Pass (as door staff, `CDM-7K3P9Q`: Undo on the green card showed "Check-in undone", the next scan was green "Checked in" again, not "Already"; Undo from the attendee list too. The row lists both undos with time and "Demo Door Staff", and `audit_logs` has both entries with the removed check-in) |
-| 10 | Dashboard counts match the attendee list. CSV export opens correctly in Excel | ⏳ Not built yet |
+| 10 | Dashboard counts match the attendee list. CSV export opens correctly in Excel | ✅ Pass (every dashboard count matched the attendee list for all 4 events, including Cancelled after a test cancel. The counter went 0 → 1 / 2 on a scan, 2 / 2 within 10 seconds of a check-in from another device, and back to 1 / 2 on undo. The CSV opened in Excel 16 with 10 columns: "Peña" intact, mobiles with their leading 0, times as dates, and a test name starting with `=HYPERLINK(` shown as text, not a formula) |

@@ -15,6 +15,7 @@ export type StaffEvent = {
   taken: number; // Confirmed + Checked in
   checked_in: number;
   waitlisted: number;
+  cancelled: number;
 };
 
 export type Registration = {
@@ -36,7 +37,7 @@ export type Registration = {
   undos: { at: string; by: string }[];
 };
 
-const EVENT_COLUMNS = "id, title, venue, starts_at, ends_at, capacity, status, taken, checked_in, waitlisted";
+const EVENT_COLUMNS = "id, title, venue, starts_at, ends_at, capacity, status, taken, checked_in, waitlisted, cancelled";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** All events (drafts included, staff can see them), soonest first, with live counts. */

@@ -2,6 +2,8 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { checkInTicket, type CheckInState } from "../actions";
+import type { CheckInCounts } from "../queries";
+import { LiveCounter } from "./LiveCounter";
 import { ResultCard } from "./ResultCard";
 import { UndoCheckInControl } from "./UndoCheckInControl";
 
@@ -10,7 +12,7 @@ import { UndoCheckInControl } from "./UndoCheckInControl";
  * and presses Enter. After each result the box clears and gets focus back, ready for the next
  * person.
  */
-export function CheckInForm({ eventId }: { eventId: string }) {
+export function CheckInForm({ eventId, initialCounts }: { eventId: string; initialCounts: CheckInCounts }) {
   const [state, formAction, pending] = useActionState<CheckInState, FormData>(
     checkInTicket.bind(null, eventId),
     { seq: 0 },
@@ -24,6 +26,7 @@ export function CheckInForm({ eventId }: { eventId: string }) {
 
   return (
     <div className="space-y-5">
+      <LiveCounter eventId={eventId} initial={initialCounts} fromAction={state.counts} />
       <form action={formAction} className="flex gap-2">
         <label htmlFor="ticketCode" className="sr-only">
           Ticket code

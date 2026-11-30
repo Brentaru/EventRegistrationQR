@@ -1,13 +1,14 @@
 import { requireStaff } from "@/features/staff-auth/session";
 import { env } from "@/shared/env";
 import { formatDate, formatTimeRange } from "@/shared/time";
-import { listCheckInEvents } from "../queries";
+import { getCheckInCounts, listCheckInEvents } from "../queries";
 import { CheckInForm } from "./CheckInForm";
 
 export async function CheckInScreen({ eventId }: { eventId: string | undefined }) {
   await requireStaff(); // the real access check for this page
   const events = await listCheckInEvents();
   const selected = events.find((e) => e.id === eventId);
+  const counts = selected ? await getCheckInCounts(selected.id) : null;
 
   return (
     <div className="space-y-6">
@@ -41,7 +42,7 @@ export async function CheckInScreen({ eventId }: { eventId: string | undefined }
         </div>
       </form>
 
-      {selected ? (
+      {selected && counts ? (
         <section aria-labelledby="checkin-heading" className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <h2 id="checkin-heading" className="text-lg font-bold">
             {selected.title}
@@ -51,7 +52,7 @@ export async function CheckInScreen({ eventId }: { eventId: string | undefined }
             {env.CHECKIN_EVENT_DAY_ONLY && " · Check-in on event day only"}
           </p>
           {/* key: switching events gives a fresh form with no old result showing */}
-          <CheckInForm key={selected.id} eventId={selected.id} />
+          <CheckInForm key={selected.id} eventId={selected.id} initialCounts={counts} />
         </section>
       ) : (
         <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-gray-600">

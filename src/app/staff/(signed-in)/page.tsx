@@ -10,6 +10,7 @@ async function StaffHome() {
 
   const tools = [
     { href: "/staff/check-in", title: "Check-in", text: "Check people in at the door by ticket code." },
+    { href: "/staff/dashboard", title: "Dashboard", text: "Counts for every upcoming event, and CSV exports." },
     { href: "/staff/events", title: "Events", text: "Create and edit events, and see who registered." },
   ];
 
