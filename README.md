@@ -113,12 +113,12 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 
 ## Design
 
-QuickCheck uses white cards with softly rounded corners (12–16 px) on a warm paper background, thin borders instead of heavy shadows, and Plus Jakarta Sans throughout.
+QuickCheck uses white cards with softly rounded corners (12–16 px) on a cool light background, thin borders instead of heavy shadows, and Plus Jakarta Sans throughout. Behind the page sits a faint navy dot grid, a quiet nod to the QR code in the logo: strongest at the top, fading out further down, and never behind cards, text or the QR code.
 
 | Name | Colour | Used for |
 |---|---|---|
 | `ink` | `#142433` (the QR navy) | Text, borders, the active staff tab |
-| `canvas` | `#F6F4F0` | Page background (the paper of the logo), date tiles, inner panels |
+| `canvas` | `#F4F7F9` | Page background (a cool gray tinted toward the navy), date tiles, inner panels |
 | `accent` | `#F77B13` (the "Check" orange) | The main action button and month labels. Orange text uses the darker `accent-700` so it stays readable |
 | `brand` | `#11506A` (the "Quick" blue) | Links |
 | Status | green / amber / red | Checked in / Already checked in, waitlist / Invalid, cancelled. Never colour alone: every status also has a word |

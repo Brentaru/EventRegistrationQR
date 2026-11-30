@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 /*
- * QuickCheck theme: white cards with soft corners on a warm paper background, ink text, Plus
- * Jakarta Sans. Colours come from the QuickCheck logo:
+ * QuickCheck theme: white cards with soft corners on a cool light background with a faint navy
+ * dot grid (a nod to the QR code in the logo), ink text, Plus Jakarta Sans. Colours come from the
+ * QuickCheck logo:
  *   brand  - the "Quick" blue (#11506A at 600)
  *   accent - the "Check" orange (#F77B13 at 500), used for the main action
  *   ink    - the navy of the QR code, used for text and rules
- *   canvas - the off-white paper of the logo
+ *   canvas - a cool light gray tinted toward the navy, for the page and soft inner panels
  * Status colours (emerald / amber / red) stay Tailwind's own: door staff read them at a glance.
  */
 @theme {
@@ -34,7 +35,7 @@
   --color-accent-900: #743512;
 
   --color-ink: #142433;
-  --color-canvas: #f6f4f0;
+  --color-canvas: #f4f7f9;
 }
 
 @theme inline {
@@ -52,5 +53,25 @@
 
   ::selection {
     background: var(--color-accent-200);
+  }
+
+  /* The page texture: a fine navy dot grid behind everything, strongest at the top and fading
+     out further down, so long pages don't feel patterned. Cards stay solid white on top of it. */
+  body {
+    position: relative;
+    isolation: isolate;
+  }
+
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 760px;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(circle, rgb(20 36 51 / 0.14) 1px, transparent 1.35px);
+    background-size: 22px 22px;
+    background-position: center top;
+    mask-image: linear-gradient(to bottom, black 0%, black 30%, transparent 100%);
   }
 }
