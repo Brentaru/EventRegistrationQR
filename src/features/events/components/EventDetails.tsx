@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { dateParts } from "@/shared/time";
+import { DateBlock } from "@/shared/ui/DateBlock";
 import { ui } from "@/shared/ui/classes";
 import { getPublishedEvent } from "../queries";
 import { getAvailability, spotsLabel, waitlistLabel } from "../availability";
@@ -14,22 +14,14 @@ export async function EventDetails({ id }: { id: string }) {
   const availability = getAvailability(event);
   const waiting = waitlistLabel(event);
   const ended = availability.state === "ended";
-  const { month, day, weekday } = dateParts(event.starts_at);
 
   return (
-    <article>
-      <header className="grid grid-cols-[auto_1fr] items-end gap-5 border-b-2 border-ink pb-5">
-        <p className="font-display leading-none" aria-hidden="true">
-          <span className="block text-7xl font-bold sm:text-8xl">{day}</span>
-          <span className={`block text-xl font-semibold uppercase tracking-wider ${ended ? "text-ink/50" : "text-accent-700"}`}>
-            {month} · {weekday}
-          </span>
-        </p>
-        <div className="min-w-0 pb-1">
+    <article className={`p-5 sm:p-7 ${ui.card}`}>
+      <header className="flex gap-4">
+        <DateBlock date={event.starts_at} muted={ended} size="lg" />
+        <div className="min-w-0 pt-1">
           <AvailabilityBadge availability={availability} />
-          <h1 className="mt-2 font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight sm:text-5xl">
-            {event.title}
-          </h1>
+          <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{event.title}</h1>
         </div>
       </header>
 
@@ -38,12 +30,12 @@ export async function EventDetails({ id }: { id: string }) {
           event={event}
           extra={
             !ended && (
-              <div className="grid grid-cols-[5.5rem_1fr] gap-3 border-t border-ink/15 py-2.5">
-                <dt className="font-display text-base font-semibold uppercase tracking-wider text-ink/55">Spots</dt>
-                <dd className={`font-semibold ${availability.state === "full" ? "text-red-700" : "text-emerald-800"}`}>
+              <div className="grid grid-cols-[5.5rem_1fr] gap-3 border-t border-ink/10 py-2.5">
+                <dt className={ui.fieldLabel}>Spots</dt>
+                <dd className={`font-semibold ${availability.state === "full" ? "text-red-700" : "text-emerald-700"}`}>
                   {spotsLabel(event, availability)}
                   {availability.state === "full" && waiting && (
-                    <span className="font-normal text-ink/70"> · {waiting}</span>
+                    <span className="font-normal text-ink/65"> · {waiting}</span>
                   )}
                 </dd>
               </div>
@@ -53,10 +45,10 @@ export async function EventDetails({ id }: { id: string }) {
       </div>
 
       {event.description && (
-        <p className="mt-6 max-w-prose whitespace-pre-line text-lg leading-relaxed text-ink/85">{event.description}</p>
+        <p className="mt-6 max-w-prose whitespace-pre-line leading-relaxed text-ink/80">{event.description}</p>
       )}
 
-      <div className="mt-8 max-w-md">
+      <div className="mt-7">
         {availability.state === "open" && (
           <Link href={`/events/${event.id}/register`} className={`w-full ${ui.btnPrimary}`}>
             Register
@@ -75,7 +67,7 @@ export async function EventDetails({ id }: { id: string }) {
             >
               Join the waitlist
             </Link>
-            <p id="waitlist-note" className="mt-2 text-sm text-ink/70">
+            <p id="waitlist-note" className="mt-2 text-center text-sm text-ink/65">
               All spots are taken. If one opens up, the first person on the waitlist gets it.
             </p>
           </>
@@ -86,7 +78,7 @@ export async function EventDetails({ id }: { id: string }) {
             <button type="button" disabled aria-describedby="register-closed-reason" className={ui.btnDisabled}>
               Registration closed
             </button>
-            <p id="register-closed-reason" className="mt-2 text-sm text-ink/70">
+            <p id="register-closed-reason" className="mt-2 text-center text-sm text-ink/65">
               This event has ended. Registration is closed.
             </p>
           </>
@@ -97,5 +89,7 @@ export async function EventDetails({ id }: { id: string }) {
 }
 
 export function EventDetailsSkeleton() {
-  return <div className="h-96 animate-pulse bg-ink/[0.04]" aria-busy="true" aria-label="Loading event" />;
+  return (
+    <div className="h-96 animate-pulse rounded-2xl border border-ink/10 bg-white" aria-busy="true" aria-label="Loading event" />
+  );
 }

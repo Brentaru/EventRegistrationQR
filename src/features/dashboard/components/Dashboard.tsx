@@ -14,7 +14,7 @@ const PHASE: Record<EventPhase, { label: string; className: string }> = {
 function Tag({ label, className }: { label: string; className: string }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 py-px font-display text-sm font-bold uppercase tracking-wider ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${className}`}
     >
       {label}
     </span>
@@ -29,9 +29,9 @@ function Count({ label, value, hint, tone = "text-ink" }: {
   tone?: string;
 }) {
   return (
-    <div className="border-l border-ink/15 py-1 pl-3 first:border-l-0 first:pl-0 max-sm:nth-[3n+1]:border-l-0 max-sm:nth-[3n+1]:pl-0">
+    <div className="border-l border-ink/10 py-1 pl-3 first:border-l-0 first:pl-0 max-sm:nth-[3n+1]:border-l-0 max-sm:nth-[3n+1]:pl-0">
       <dt className="text-sm font-medium text-ink/65">{label}</dt>
-      <dd className={`font-display text-4xl font-bold leading-tight tabular-nums ${tone}`}>{value}</dd>
+      <dd className={`text-3xl font-extrabold leading-tight tracking-tight tabular-nums ${tone}`}>{value}</dd>
       {hint && <dd className="text-xs text-ink/55">{hint}</dd>}
     </div>
   );
@@ -62,15 +62,15 @@ export async function Dashboard({ showAll }: { showAll: boolean }) {
       </div>
 
       {events.length === 0 ? (
-        <p className="border-y border-ink/15 py-8 text-ink/70">No upcoming events.</p>
+        <p className={`p-6 text-ink/70 ${ui.card}`}>No upcoming events.</p>
       ) : (
-        <ul className="space-y-10">
+        <ul className="space-y-4">
           {events.map((e) => {
             const c = dashboardCounts(e, now);
             return (
-              <li key={e.id} className="border-t-2 border-ink pt-3">
+              <li key={e.id} className={`p-5 ${ui.card}`}>
                 <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                  <h2 className="font-display text-3xl font-bold uppercase leading-none">{e.title}</h2>
+                  <h2 className="text-xl font-bold tracking-tight">{e.title}</h2>
                   <div className="flex gap-1.5">
                     {e.status !== "published" && (
                       <Tag
@@ -85,7 +85,7 @@ export async function Dashboard({ showAll }: { showAll: boolean }) {
                   {formatDate(e.starts_at)} · {formatTimeRange(e.starts_at, e.ends_at)} (Cebu time) · {e.venue}
                 </p>
 
-                <dl className="mt-4 grid grid-cols-3 gap-y-4 border-y border-ink/15 py-3 sm:grid-cols-6">
+                <dl className="mt-4 grid grid-cols-3 gap-y-4 rounded-xl bg-canvas px-4 py-3 sm:grid-cols-6">
                   <Count label="Capacity" value={c.capacity} hint={`${c.spotsLeft} ${c.spotsLeft === 1 ? "spot" : "spots"} left`} />
                   <Count label="Confirmed" value={c.confirmed} hint="incl. checked in" />
                   <Count label="Checked in" value={c.checkedIn} tone="text-emerald-800" hint={`of ${c.confirmed}`} />

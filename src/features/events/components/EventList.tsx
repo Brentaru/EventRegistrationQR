@@ -1,52 +1,46 @@
 import Link from "next/link";
 import { dateParts, formatTimeRange } from "@/shared/time";
+import { DateBlock } from "@/shared/ui/DateBlock";
+import { ui } from "@/shared/ui/classes";
 import { listPublishedEvents, type EventSummary } from "../queries";
 import { getAvailability, spotsLabel } from "../availability";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 
-/** One listing row: a big date on the left, title and details on the right. */
-function EventRow({ event, now }: { event: EventSummary; now: Date }) {
+/** One event card: the date tile on the left, title and details on the right. */
+function EventCard({ event, now }: { event: EventSummary; now: Date }) {
   const availability = getAvailability(event, now);
   const ended = availability.state === "ended";
   const { month, day, weekday } = dateParts(event.starts_at);
 
   return (
-    <li className="border-b border-ink/15">
+    <li>
       <Link
         href={`/events/${event.id}`}
-        className={`group grid grid-cols-[4rem_1fr] gap-4 py-5 transition-colors hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 sm:grid-cols-[5.5rem_1fr] sm:gap-6 ${
-          ended ? "text-ink/50" : ""
+        className={`group flex gap-4 p-4 transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 sm:p-5 ${ui.card} ${
+          ended ? "text-ink/55" : ""
         }`}
       >
-        <p className="font-display leading-none" aria-hidden="true">
-          <span className="block text-5xl font-bold sm:text-6xl">{day}</span>
-          <span className={`block text-lg font-semibold uppercase tracking-wider ${ended ? "" : "text-accent-700"}`}>
-            {month}
-          </span>
-          <span className="block text-base font-medium uppercase tracking-wider text-ink/50">{weekday}</span>
-        </p>
-        <div className="min-w-0">
+        <DateBlock date={event.starts_at} muted={ended} />
+        <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="font-display text-2xl font-bold uppercase leading-[1.05] tracking-tight sm:text-3xl">
-              <span className="decoration-accent-500 decoration-2 underline-offset-4 group-hover:underline">
-                {event.title}
-              </span>
+            <h3 className="text-lg font-bold leading-snug tracking-tight group-hover:text-brand-700 sm:text-xl">
+              {event.title}
             </h3>
             <AvailabilityBadge availability={availability} />
           </div>
-          <p className="mt-2 text-sm sm:text-base">
+          <p className="mt-1 text-sm">
             <span className="sr-only">{`${weekday} ${month} ${day}, `}</span>
-            {formatTimeRange(event.starts_at, event.ends_at)} <span className="text-ink/55">(Cebu time)</span>
+            {formatTimeRange(event.starts_at, event.ends_at)} <span className="text-ink/50">(Cebu time)</span>
           </p>
-          <p className="text-sm text-ink/70 sm:text-base">{event.venue}</p>
+          <p className="text-sm text-ink/65">{event.venue}</p>
           {!ended && (
             <p
-              className={`mt-2 text-sm font-semibold ${
-                availability.state === "full" ? "text-red-700" : "text-emerald-800"
+              className={`mt-2.5 text-sm font-semibold ${
+                availability.state === "full" ? "text-red-700" : "text-emerald-700"
               }`}
             >
               {spotsLabel(event, availability)}
-              {availability.state === "full" && <span className="font-normal text-ink/70"> · Waitlist open</span>}
+              {availability.state === "full" && <span className="font-normal text-ink/65"> · Waitlist open</span>}
             </p>
           )}
         </div>
@@ -65,17 +59,17 @@ export async function EventList() {
   const past = events.filter((e) => getAvailability(e, now).state === "ended").reverse();
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-10">
       <section aria-labelledby="upcoming-heading">
         <h2 id="upcoming-heading" className="sr-only">
           Upcoming events
         </h2>
         {upcoming.length === 0 ? (
-          <p className="border-y border-ink/15 py-8 text-ink/70">No upcoming events right now. Check back soon.</p>
+          <p className={`p-6 text-ink/70 ${ui.card}`}>No upcoming events right now. Check back soon.</p>
         ) : (
-          <ul className="border-t-2 border-ink">
+          <ul className="space-y-3">
             {upcoming.map((e) => (
-              <EventRow key={e.id} event={e} now={now} />
+              <EventCard key={e.id} event={e} now={now} />
             ))}
           </ul>
         )}
@@ -83,15 +77,12 @@ export async function EventList() {
 
       {past.length > 0 && (
         <section aria-labelledby="past-heading">
-          <h2
-            id="past-heading"
-            className="border-b-2 border-ink pb-1 font-display text-xl font-bold uppercase tracking-wider text-ink/60"
-          >
+          <h2 id="past-heading" className="mb-3 text-sm font-bold text-ink/55">
             Past events
           </h2>
-          <ul>
+          <ul className="space-y-3">
             {past.map((e) => (
-              <EventRow key={e.id} event={e} now={now} />
+              <EventCard key={e.id} event={e} now={now} />
             ))}
           </ul>
         </section>
@@ -102,9 +93,9 @@ export async function EventList() {
 
 export function EventListSkeleton() {
   return (
-    <ul className="border-t-2 border-ink" aria-busy="true" aria-label="Loading events">
+    <ul className="space-y-3" aria-busy="true" aria-label="Loading events">
       {[0, 1, 2].map((i) => (
-        <li key={i} className="h-36 animate-pulse border-b border-ink/15 bg-ink/[0.03]" />
+        <li key={i} className="h-32 animate-pulse rounded-2xl border border-ink/10 bg-white" />
       ))}
     </ul>
   );

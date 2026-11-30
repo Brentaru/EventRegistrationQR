@@ -11,7 +11,7 @@ export default function AttendeeListPage({ params, searchParams }: PageProps<"/s
       <Link href="/staff/events" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
         ← All events
       </Link>
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-sm bg-ink/5" aria-busy="true" />}>
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-ink/5" aria-busy="true" />}>
         {Promise.all([params, searchParams]).then(([{ id }, query]) => (
           <AttendeeList
             eventId={id}

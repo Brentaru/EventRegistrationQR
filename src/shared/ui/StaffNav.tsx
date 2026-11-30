@@ -14,18 +14,18 @@ const TABS = [
 
 function Tabs({ pathname }: { pathname: string | null }) {
   return (
-    <nav aria-label="Staff" className="border-b-2 border-ink">
-      <ul className="-mb-0.5 flex gap-5 overflow-x-auto sm:gap-8">
+    <nav aria-label="Staff" className="rounded-2xl border border-ink/10 bg-white p-1">
+      <ul className="grid grid-cols-4 gap-1">
         {TABS.map((t) => {
           const active =
             pathname !== null && ("exact" in t ? pathname === t.href : pathname.startsWith(t.href));
           return (
-            <li key={t.href} className="shrink-0">
+            <li key={t.href}>
               <Link
                 href={t.href}
                 aria-current={active ? "page" : undefined}
-                className={`block border-b-4 pb-1.5 pt-1 font-display text-xl font-semibold uppercase tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${
-                  active ? "border-accent-500 text-ink" : "border-transparent text-ink/50 hover:text-ink"
+                className={`block rounded-xl px-1 py-2 text-center text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${
+                  active ? "bg-ink text-white" : "text-ink/60 hover:bg-canvas hover:text-ink"
                 }`}
               >
                 {t.label}

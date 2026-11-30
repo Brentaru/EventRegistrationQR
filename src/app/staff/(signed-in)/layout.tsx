@@ -15,7 +15,7 @@ export default function StaffLayout({ children }: LayoutProps<"/staff">) {
       <Suspense fallback={<StaffBarSkeleton />}>
         <StaffBar />
       </Suspense>
-      <div className="mt-4">
+      <div className="mt-3">
         <Suspense fallback={<StaffNavFallback />}>
           <StaffNav />
         </Suspense>

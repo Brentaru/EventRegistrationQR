@@ -13,7 +13,7 @@ export function UndoCheckInButton({ eventId, ticketCode, name }: { eventId: stri
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="whitespace-nowrap rounded-sm border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold text-ink hover:bg-canvas"
+        className="whitespace-nowrap rounded-xl border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold text-ink hover:bg-canvas"
       >
         Undo check-in
       </button>
@@ -27,14 +27,14 @@ export function UndoCheckInButton({ eventId, ticketCode, name }: { eventId: stri
         <button
           type="submit"
           disabled={pending}
-          className="whitespace-nowrap rounded-sm bg-ink px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-wait disabled:bg-ink/40"
+          className="whitespace-nowrap rounded-xl bg-ink px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-wait disabled:bg-ink/40"
         >
           {pending ? "Undoing…" : "Yes, undo"}
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="whitespace-nowrap rounded-sm border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-canvas"
+          className="whitespace-nowrap rounded-xl border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-canvas"
         >
           Keep it
         </button>

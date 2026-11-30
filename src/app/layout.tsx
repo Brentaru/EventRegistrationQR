@@ -1,20 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Barlow_Condensed, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Wordmark } from "@/shared/ui/Logo";
 import "./globals.css";
 
-// Poster type: condensed capitals for dates and titles, a plain sans for reading, mono for codes.
-const heading = Barlow_Condensed({
-  variable: "--font-heading",
+// Plus Jakarta Sans for everything; a mono face only for ticket codes.
+const sans = Plus_Jakarta_Sans({
+  variable: "--font-sans-family",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
-
-const body = IBM_Plex_Sans({
-  variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
 const code = IBM_Plex_Mono({
@@ -39,9 +32,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${heading.variable} ${body.variable} ${code.variable} h-full antialiased`}>
+    <html lang="en" className={`${sans.variable} ${code.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-canvas text-ink">
-        <header className="border-b-2 border-ink">
+        <header className="border-b border-ink/10 bg-white">
           <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
             <Link
               href="/"
@@ -58,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <div className="flex-1">{children}</div>
-        <footer className="mt-16 border-t border-ink/15">
+        <footer className="mt-16 border-t border-ink/10">
           <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-ink/60">
             <p>QuickCheck · Cebu</p>
             <Link href="/staff/login" className="font-semibold text-ink/70 hover:text-ink">

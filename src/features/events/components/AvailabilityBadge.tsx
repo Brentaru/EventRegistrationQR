@@ -12,7 +12,7 @@ const LABELS = { open: "Open", full: "Full", ended: "Ended" } as const;
 export function AvailabilityBadge({ availability }: { availability: Availability }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-sm border px-1.5 py-px font-display text-sm font-bold uppercase tracking-wider ${STYLES[availability.state]}`}
+      className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${STYLES[availability.state]}`}
     >
       {LABELS[availability.state]}
     </span>

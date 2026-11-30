@@ -13,7 +13,7 @@ export async function NewEventEditor() {
       <p className="mb-6 text-ink/70">
         Start it as a Draft if you&apos;re not ready. Attendees only see Published events.
       </p>
-      <div className="border-t-2 border-ink pt-6">
+      <div className={`p-5 sm:p-7 ${ui.card}`}>
         <EventForm eventId={null} cancelHref="/staff/events" />
       </div>
     </>
@@ -30,7 +30,7 @@ export async function EditEventEditor({ id }: { id: string }) {
     <>
       <h1 className={`mb-2 ${ui.pageTitle}`}>Edit event</h1>
       <p className="mb-6 text-ink/70">{event.title}</p>
-      <div className="border-t-2 border-ink pt-6">
+      <div className={`p-5 sm:p-7 ${ui.card}`}>
         <EventForm
           eventId={event.id}
           initial={event.values}

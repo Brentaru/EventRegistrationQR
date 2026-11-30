@@ -8,8 +8,10 @@ export default function LookupPage() {
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-10">
       <h1 className={ui.pageTitle}>Find my ticket</h1>
-      <p className="mb-7 mt-3 text-ink/70">Enter your ticket code and the email or mobile number you registered with.</p>
-      <LookupForm />
+      <p className="mb-6 mt-2 text-ink/65">Enter your ticket code and the email or mobile number you registered with.</p>
+      <div className={`p-5 sm:p-7 ${ui.card}`}>
+        <LookupForm />
+      </div>
     </main>
   );
 }

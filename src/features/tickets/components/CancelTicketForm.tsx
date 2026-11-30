@@ -15,7 +15,7 @@ export function CancelTicketForm({ ticketCode, linkKey }: { ticketCode: string; 
   );
 
   return (
-    <details className="group border-t border-ink/15 px-6 py-4" open={state.error ? true : undefined}>
+    <details className="group border-t border-ink/10 px-6 py-4" open={state.error ? true : undefined}>
       <summary className="cursor-pointer text-sm font-semibold text-ink/80 marker:text-ink/40">
         Can&apos;t make it? Cancel your registration
       </summary>

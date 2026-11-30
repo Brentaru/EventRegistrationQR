@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /*
- * QuickCheck theme: an event-poster look. Flat paper background, ink text, thin rules between
- * rows, big condensed type for dates and titles. Colours come from the QuickCheck logo:
+ * QuickCheck theme: white cards with soft corners on a warm paper background, ink text, Plus
+ * Jakarta Sans. Colours come from the QuickCheck logo:
  *   brand  - the "Quick" blue (#11506A at 600)
  *   accent - the "Check" orange (#F77B13 at 500), used for the main action
  *   ink    - the navy of the QR code, used for text and rules
@@ -38,8 +38,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-body);
-  --font-display: var(--font-heading);
+  --font-sans: var(--font-sans-family);
+  --font-display: var(--font-sans-family);
   --font-mono: var(--font-code);
 }
 
@@ -47,7 +47,7 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
 
   ::selection {

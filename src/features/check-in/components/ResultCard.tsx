@@ -122,12 +122,12 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
   }
 
   return (
-    <div className={`border-2 ${look.box}`}>
+    <div className={`overflow-hidden rounded-2xl border-2 ${look.box}`}>
       <div className={`flex items-center gap-3 px-4 py-3 ${look.band}`}>
-        <span aria-hidden="true" className="font-display text-4xl font-bold leading-none">
+        <span aria-hidden="true" className="text-3xl font-extrabold leading-none">
           {look.icon}
         </span>
-        <p className="font-display text-3xl font-bold uppercase leading-none">{look.headline}</p>
+        <p className="text-2xl font-extrabold tracking-tight">{look.headline}</p>
       </div>
       <div className="min-w-0 px-4 py-4">
         {body}

@@ -4,10 +4,10 @@ import type { EventSummary } from "../queries";
 // Date, time (Cebu) and venue as a small facts table, one ruled row each, like the details
 // block on a printed event poster. Used on the event details page.
 export function EventMeta({ event, extra }: { event: EventSummary; extra?: React.ReactNode }) {
-  const row = "grid grid-cols-[5.5rem_1fr] gap-3 border-t border-ink/15 py-2.5";
-  const label = "font-display text-base font-semibold uppercase tracking-wider text-ink/55";
+  const row = "grid grid-cols-[5.5rem_1fr] gap-3 border-t border-ink/10 py-2.5";
+  const label = "text-xs font-semibold uppercase tracking-[0.08em] text-ink/50";
   return (
-    <dl className="border-b border-ink/15 text-base">
+    <dl className="border-b border-ink/10 text-base">
       <div className={row}>
         <dt className={label}>Date</dt>
         <dd>{formatDate(event.starts_at)}</dd>

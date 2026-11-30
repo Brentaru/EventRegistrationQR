@@ -21,7 +21,7 @@ function StatusBadge({ row, position }: { row: Registration; position?: number }
   const s = STATUS[row.status];
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-sm px-1.5 py-px font-display text-sm font-bold uppercase tracking-wider ring-1 ring-inset ${s.className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wide ring-1 ring-inset ${s.className}`}
     >
       {s.label}
       {position !== undefined && ` #${position}`}
@@ -58,8 +58,8 @@ function WaitlistPanel({ eventId, waitlist, spotsFree, ended }: {
   if (waitlist.length === 0) return null;
   const next = waitlist[0];
   return (
-    <section aria-labelledby="waitlist-heading" className="border-l-4 border-amber-500 bg-amber-50 p-4">
-      <h2 id="waitlist-heading" className="font-display text-2xl font-bold uppercase leading-none text-amber-950">
+    <section aria-labelledby="waitlist-heading" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+      <h2 id="waitlist-heading" className="text-lg font-bold text-amber-950">
         Waitlist · {waitlist.length} waiting
       </h2>
       <p className="mt-1 text-sm text-amber-950">
@@ -113,9 +113,9 @@ function RowAction({ eventId, row }: { eventId: string; row: Registration }) {
 
 function Stat({ label, value, of }: { label: string; value: number; of: number }) {
   return (
-    <div className="border-l border-ink/15 pl-4 first:border-l-0 first:pl-0">
+    <div className="border-l border-ink/10 pl-4 first:border-l-0 first:pl-0">
       <p className="text-sm font-medium text-ink/65">{label}</p>
-      <p className="font-display text-5xl font-bold leading-tight tabular-nums text-ink">
+      <p className="text-5xl font-bold leading-tight tabular-nums text-ink">
         {value} <span className="text-2xl font-semibold text-ink/35">/ {of}</span>
       </p>
     </div>
@@ -148,26 +148,26 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
   return (
     <div className="space-y-5">
       {saved && (
-        <p role="status" className="border-l-4 border-emerald-600 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
           <span aria-hidden="true">✓ </span>
           {saved === "created" ? "Event created." : "Changes saved."}
         </p>
       )}
       {cancelled && (
-        <p role="status" className="border-l-4 border-emerald-600 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
           <span aria-hidden="true">✓ </span>
           Registration <span className="font-mono">{cancelled}</span> cancelled. Its spot is free again.
         </p>
       )}
       {undoneRow && (
-        <p role="status" className="border-l-4 border-brand-600 bg-brand-50 p-3 text-sm font-semibold text-brand-950">
+        <p role="status" className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm font-semibold text-brand-950">
           <span aria-hidden="true">↺ </span>
           Check-in undone for {undoneRow.full_name} (<span className="font-mono">{undoneRow.ticket_code}</span>). The
           ticket can be checked in again, and the undo is recorded on their row.
         </p>
       )}
       {promotedRow && (
-        <p role="status" className="border-l-4 border-emerald-600 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
           <span aria-hidden="true">✓ </span>
           {promotedRow.full_name} (<span className="font-mono">{promotedRow.ticket_code}</span>) is off the waitlist and
           confirmed. Their ticket now has a QR code and checks in at the door.
@@ -177,7 +177,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
       <div>
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-4xl font-bold uppercase leading-[0.95]">{event.title}</h1>
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{event.title}</h1>
             <EventStatusBadge event={event} />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -203,7 +203,7 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 border-y border-ink/15 py-3">
+      <div className={`grid grid-cols-2 gap-3 p-4 sm:p-5 ${ui.card}`}>
         <Stat label="Registered / capacity" value={registered} of={event.capacity} />
         <Stat label="Checked in / registered" value={checkedIn} of={registered} />
       </div>
@@ -227,9 +227,9 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
           defaultValue={q}
           placeholder="Search name or ticket code"
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-sm border border-ink/30 bg-white px-3.5 py-2.5 text-base focus:outline-2 focus:outline-offset-1 focus:outline-accent-500"
+          className="min-w-0 flex-1 rounded-xl border border-ink/30 bg-white px-3.5 py-2.5 text-base focus:outline-2 focus:outline-offset-1 focus:outline-accent-500"
         />
-        <button type="submit" className="shrink-0 rounded-sm bg-ink px-4 py-2.5 font-semibold text-canvas hover:bg-brand-800">
+        <button type="submit" className="shrink-0 rounded-xl bg-ink px-4 py-2.5 font-semibold text-canvas hover:bg-brand-800">
           Search
         </button>
       </form>
@@ -250,15 +250,15 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
       </p>
 
       {shown.length === 0 ? (
-        <p className="border-y border-ink/15 py-6 text-ink/70">
+        <p className={`p-6 text-ink/70 ${ui.card}`}>
           {searching ? "No one matches that search." : "No one has registered yet."}
         </p>
       ) : (
         <>
           {/* One ruled row per person, at every screen size */}
-          <ul className="border-t-2 border-ink">
+          <ul className={`divide-y divide-ink/10 px-4 sm:px-5 ${ui.card}`}>
             {shown.map((r) => (
-              <li key={r.id} className="border-b border-ink/15 py-4">
+              <li key={r.id} className="py-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-lg font-semibold">{r.full_name}</p>
                   <StatusBadge row={r} position={positionOf.get(r.id)} />

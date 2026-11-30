@@ -16,7 +16,7 @@ export function CancelRegistrationButton({ eventId, ticketCode, name }: { eventI
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="whitespace-nowrap rounded-sm border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
+        className="whitespace-nowrap rounded-xl border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
       >
         Cancel registration
       </button>
@@ -30,14 +30,14 @@ export function CancelRegistrationButton({ eventId, ticketCode, name }: { eventI
         <button
           type="submit"
           disabled={pending}
-          className="whitespace-nowrap rounded-sm bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:bg-red-400"
+          className="whitespace-nowrap rounded-xl bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:bg-red-400"
         >
           {pending ? "Cancelling…" : "Yes, cancel"}
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="whitespace-nowrap rounded-sm border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-canvas"
+          className="whitespace-nowrap rounded-xl border border-ink/30 bg-white px-3 py-1.5 text-sm font-semibold hover:bg-canvas"
         >
           Keep it
         </button>

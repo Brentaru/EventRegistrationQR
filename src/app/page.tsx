@@ -5,12 +5,11 @@ import { ui } from "@/shared/ui/classes";
 export default function HomePage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4">
-      <div className="pb-8 pt-10 sm:pt-14">
+      <div className="pb-6 pt-10 sm:pt-12">
         <h1 className={ui.pageTitle}>
-          Upcoming events
-          <span className="block text-accent-700">in Cebu</span>
+          Upcoming events <span className="text-accent-700">in Cebu</span>
         </h1>
-        <p className="mt-4 max-w-md text-ink/70">
+        <p className="mt-2 max-w-md text-ink/65">
           Register in a minute, get a QR ticket, and show it at the door. Free to join.
         </p>
       </div>

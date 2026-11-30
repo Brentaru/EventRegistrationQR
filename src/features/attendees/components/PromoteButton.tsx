@@ -14,7 +14,7 @@ export function PromoteButton({ eventId, name }: { eventId: string; name: string
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="rounded-sm bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+          className="rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
         >
           Promote {name}
         </button>
@@ -27,14 +27,14 @@ export function PromoteButton({ eventId, name }: { eventId: string; name: string
             <button
               type="submit"
               disabled={pending}
-              className="rounded-sm bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-wait disabled:bg-ink/40"
+              className="rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:cursor-wait disabled:bg-ink/40"
             >
               {pending ? "Promoting…" : "Yes, promote"}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="rounded-sm border border-ink/30 bg-white px-4 py-2 text-sm font-semibold hover:bg-canvas"
+              className="rounded-xl border border-ink/30 bg-white px-4 py-2 text-sm font-semibold hover:bg-canvas"
             >
               Not now
             </button>

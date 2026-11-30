@@ -13,7 +13,7 @@ export function EventStatusBadge({ event, now = new Date() }: { event: Pick<Staf
   const s = STYLE[key];
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-sm px-1.5 py-px font-display text-sm font-bold uppercase tracking-wider ring-1 ring-inset ${s.className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold uppercase tracking-wide ring-1 ring-inset ${s.className}`}
     >
       {s.label}
     </span>

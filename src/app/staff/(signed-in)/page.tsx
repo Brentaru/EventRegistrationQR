@@ -18,20 +18,20 @@ async function StaffHome() {
   return (
     <>
       <h1 className={ui.pageTitle}>Hello, {staff.name.split(" ")[0]}</h1>
-      <ul className="mt-8 border-t-2 border-ink">
-        {tools.map((t) => (
-          <li key={t.href} className="border-b border-ink/15">
+      <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+        {tools.map((t, i) => (
+          <li key={t.href} className={i === 0 ? "sm:col-span-3" : ""}>
             <Link
               href={t.href}
-              className="group flex items-baseline justify-between gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+              className={`group flex h-full items-start justify-between gap-4 rounded-2xl border p-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${
+                i === 0 ? "border-ink bg-ink text-white hover:bg-brand-900" : "border-ink/10 bg-white hover:border-ink/25"
+              }`}
             >
               <span>
-                <span className="block font-display text-3xl font-bold uppercase leading-none decoration-accent-500 decoration-2 underline-offset-4 group-hover:underline">
-                  {t.title}
-                </span>
-                <span className="mt-1 block text-ink/70">{t.text}</span>
+                <span className="block text-xl font-bold tracking-tight">{t.title}</span>
+                <span className={`mt-1 block text-sm ${i === 0 ? "text-white/70" : "text-ink/65"}`}>{t.text}</span>
               </span>
-              <span aria-hidden="true" className="font-display text-3xl text-ink/30 group-hover:text-accent-600">
+              <span aria-hidden="true" className={`text-xl ${i === 0 ? "text-accent-400" : "text-ink/30 group-hover:text-accent-600"}`}>
                 →
               </span>
             </Link>
@@ -44,7 +44,7 @@ async function StaffHome() {
 
 export default function StaffHomePage() {
   return (
-    <Suspense fallback={<div className="h-40 animate-pulse rounded-sm bg-ink/5" aria-busy="true" />}>
+    <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-ink/5" aria-busy="true" />}>
       <StaffHome />
     </Suspense>
   );

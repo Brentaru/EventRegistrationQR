@@ -11,7 +11,7 @@ export default function EditEventPage({ params }: PageProps<"/staff/events/[id]/
       <Link href="/staff/events" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
         ← All events
       </Link>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-sm bg-ink/5" aria-busy="true" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-ink/5" aria-busy="true" />}>
         {params.then(({ id }) => <EditEventEditor id={id} />)}
       </Suspense>
     </div>

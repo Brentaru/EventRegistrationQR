@@ -42,7 +42,7 @@ export function CheckInForm({ eventId, initialCounts }: { eventId: string; initi
           autoCapitalize="characters"
           spellCheck={false}
           placeholder="Scan or type code"
-          className="min-w-0 flex-1 rounded-sm border-2 border-ink bg-white px-3.5 py-3 font-mono text-xl tracking-wider uppercase placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:normal-case focus:outline-2 focus:outline-offset-2 focus:outline-accent-500"
+          className="min-w-0 flex-1 rounded-xl border-2 border-ink/80 bg-white px-3.5 py-3 font-mono text-xl tracking-wider uppercase placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:normal-case focus:outline-2 focus:outline-offset-2 focus:outline-accent-500"
         />
         <button
           type="submit"

@@ -21,8 +21,10 @@ export default function StaffLoginPage() {
         <RedirectIfSignedIn />
       </Suspense>
       <h1 className={ui.pageTitle}>Staff sign-in</h1>
-      <p className="mb-7 mt-3 text-ink/70">For event organizers and door staff only.</p>
-      <SignInForm />
+      <p className="mb-6 mt-2 text-ink/65">For event organizers and door staff only.</p>
+      <div className={`p-5 sm:p-7 ${ui.card}`}>
+        <SignInForm />
+      </div>
     </main>
   );
 }

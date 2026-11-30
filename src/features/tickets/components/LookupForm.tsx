@@ -55,7 +55,7 @@ export function LookupForm() {
   return (
     <form action={formAction} noValidate className="space-y-5">
       {state.notFound && (
-        <div role="alert" className="border-l-4 border-red-700 bg-red-50 p-3.5 text-sm text-red-900">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900">
           <p className="font-semibold">Ticket not found</p>
           <p className="mt-0.5">Check your ticket code and email or mobile number, then try again.</p>
         </div>

@@ -12,9 +12,9 @@ export async function CheckInScreen({ eventId }: { eventId: string | undefined }
   const counts = selected ? await getCheckInCounts(selected.id) : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {/* A plain GET form: picking an event puts ?event=… in the URL, so a refresh keeps it. */}
-      <form method="get">
+      <form method="get" className={`p-4 ${ui.card}`}>
         <label htmlFor="event" className="mb-1 block text-sm font-semibold text-ink">
           Event
         </label>
@@ -23,7 +23,7 @@ export async function CheckInScreen({ eventId }: { eventId: string | undefined }
             id="event"
             name="event"
             defaultValue={selected?.id ?? ""}
-            className="min-w-0 flex-1 rounded-sm border border-ink/30 bg-white px-3 py-2.5 text-base focus:outline-2 focus:outline-accent-500"
+            className="min-w-0 flex-1 rounded-xl border border-ink/30 bg-white px-3 py-2.5 text-base focus:outline-2 focus:outline-accent-500"
           >
             <option value="" disabled>
               Choose an event…
@@ -41,8 +41,8 @@ export async function CheckInScreen({ eventId }: { eventId: string | undefined }
       </form>
 
       {selected && counts ? (
-        <section aria-labelledby="checkin-heading" className="border-t-2 border-ink pt-4">
-          <h2 id="checkin-heading" className="font-display text-3xl font-bold uppercase leading-none">
+        <section aria-labelledby="checkin-heading" className={`p-5 ${ui.card}`}>
+          <h2 id="checkin-heading" className="text-xl font-bold tracking-tight">
             {selected.title}
           </h2>
           <p className="mt-1.5 text-sm text-ink/70">
@@ -55,7 +55,7 @@ export async function CheckInScreen({ eventId }: { eventId: string | undefined }
           </div>
         </section>
       ) : (
-        <p className="border-t-2 border-ink pt-4 text-ink/70">Choose an event to start checking people in.</p>
+        <p className={`p-6 text-ink/70 ${ui.card}`}>Choose an event to start checking people in.</p>
       )}
     </div>
   );

@@ -70,7 +70,7 @@ export function RegisterForm({ eventId, waitlist = false }: { eventId: string; w
       {joining && <input type="hidden" name="joinWaitlist" value="1" />}
 
       {state.message && (
-        <div role="alert" className="border-l-4 border-red-700 bg-red-50 p-3.5 text-sm text-red-900">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900">
           <p className="font-semibold">{state.message}</p>
           {state.showLookupLink && (
             <p className="mt-1">

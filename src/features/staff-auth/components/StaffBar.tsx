@@ -7,9 +7,9 @@ const ROLE_LABEL = { organizer: "Organizer", door_staff: "Door staff" } as const
 export async function StaffBar() {
   const staff = await requireStaff();
   return (
-    <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-white px-4 py-2.5 text-sm">
       <p className="min-w-0 truncate">
-        <span className="text-ink/60">Signed in as </span>
+        <span className="text-ink/60"><span className="max-sm:sr-only">Signed in as </span></span>
         <span className="font-semibold">{staff.name}</span>{" "}
         <span className="text-ink/60">({ROLE_LABEL[staff.role]})</span>
       </p>
@@ -26,5 +26,5 @@ export async function StaffBar() {
 }
 
 export function StaffBarSkeleton() {
-  return <div className="h-5 w-56 animate-pulse bg-ink/10" aria-hidden="true" />;
+  return <div className="h-11 animate-pulse rounded-2xl bg-white" aria-hidden="true" />;
 }

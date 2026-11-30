@@ -42,21 +42,21 @@ export function LiveCounter({ eventId, initial, fromAction }: {
   const pct = counts.expected > 0 ? Math.round((counts.checkedIn / counts.expected) * 100) : 0;
 
   return (
-    <div>
-      <p className="font-display font-bold uppercase leading-none tabular-nums text-ink">
-        <span className="text-7xl">{counts.checkedIn}</span>
-        <span className="text-4xl text-ink/35"> / {counts.expected}</span>{" "}
-        <span className="text-2xl text-ink/60">checked in</span>
+    <div className="rounded-xl bg-canvas px-4 py-3">
+      <p className="leading-none tabular-nums text-ink">
+        <span className="text-5xl font-extrabold tracking-tight">{counts.checkedIn}</span>
+        <span className="text-2xl font-bold text-ink/35"> / {counts.expected}</span>{" "}
+        <span className="text-base font-semibold text-ink/60">checked in</span>
       </p>
       <div
-        className="mt-3 h-2 overflow-hidden bg-ink/10"
+        className="mt-3 h-2 overflow-hidden rounded-full bg-ink/10"
         role="progressbar"
         aria-label="Checked in"
         aria-valuemin={0}
         aria-valuemax={counts.expected}
         aria-valuenow={counts.checkedIn}
       >
-        <div className="h-full bg-emerald-600 transition-[width]" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-emerald-600 transition-[width]" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

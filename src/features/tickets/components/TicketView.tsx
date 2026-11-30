@@ -16,15 +16,15 @@ const STATUS: Record<TicketStatus, { label: string; className: string }> = {
   cancelled: { label: "Cancelled", className: "border-red-700 bg-red-700 text-white" },
 };
 
-const FIELD_LABEL = "font-display text-sm font-semibold uppercase tracking-wider text-ink/55";
+const FIELD_LABEL = "text-xs font-semibold uppercase tracking-[0.08em] text-ink/50";
 
 /** The tear line between the ticket stub and the QR: a dashed rule with a notch on each side. */
 function Perforation() {
   return (
     <div className="relative h-7" aria-hidden="true">
-      <span className="absolute -left-[0.95rem] top-0 h-7 w-7 rounded-full border-2 border-ink bg-canvas" />
-      <span className="absolute -right-[0.95rem] top-0 h-7 w-7 rounded-full border-2 border-ink bg-canvas" />
-      <span className="absolute inset-x-5 top-1/2 border-t-2 border-dashed border-ink/30" />
+      <span className="absolute -left-[0.9rem] top-0 h-7 w-7 rounded-full border border-ink/10 bg-canvas" />
+      <span className="absolute -right-[0.9rem] top-0 h-7 w-7 rounded-full border border-ink/10 bg-canvas" />
+      <span className="absolute inset-x-5 top-1/2 border-t-2 border-dashed border-ink/10" />
     </div>
   );
 }
@@ -52,18 +52,18 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
   const position = ticket.status === "waitlisted" ? await getWaitlistPosition(ticket.ticket_code) : null;
 
   return (
-    <article className="overflow-hidden border-2 border-ink bg-white">
+    <article className="overflow-hidden rounded-2xl border border-ink/10 bg-white">
       <div className="px-6 pt-5">
-        <div className="flex items-center justify-between gap-3 border-b border-ink/15 pb-3">
+        <div className="flex items-center justify-between gap-3 border-b border-ink/10 pb-3">
           <Wordmark height={20} />
-          <p className="font-display text-base font-bold uppercase tracking-[0.2em] text-ink/60">Admit one</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-ink/50">Admit one</p>
         </div>
-        <h1 className="mt-4 font-display text-4xl font-bold uppercase leading-[0.95] tracking-tight">{event.title}</h1>
+        <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight">{event.title}</h1>
       </div>
 
       <div className="space-y-5 px-6 pb-3 pt-5">
         {ticket.status === "cancelled" && (
-          <div role="status" className="border-l-4 border-red-700 bg-red-50 p-3.5 text-sm text-red-900">
+          <div role="status" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900">
             <p className="font-semibold">This registration is cancelled.</p>
             <p className="mt-1">
               The ticket no longer works at the door.{" "}
@@ -76,25 +76,25 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
         )}
 
         {ticket.status === "waitlisted" && (
-          <div role="status" className="border-l-4 border-amber-500 bg-amber-50 p-4 text-amber-950">
+          <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
             <p className="text-sm font-semibold">You&apos;re on the waitlist</p>
             {position !== null && (
-              <p className="mt-1 font-display text-5xl font-bold leading-none">
-                #{position} <span className="text-xl font-semibold uppercase">in line</span>
+              <p className="mt-1 text-5xl font-bold leading-none">
+                #{position} <span className="text-lg font-semibold">in line</span>
               </p>
             )}
             <p className="mt-3 text-sm">
               You don&apos;t have a spot yet, so this ticket won&apos;t get you in. If a spot opens up, staff move the
               first person in line up. Check this page again: your QR code appears here once you&apos;re confirmed.
             </p>
-            <p className="mt-3 font-display text-sm font-semibold uppercase tracking-wider text-amber-900">Ticket code</p>
+            <p className="mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-amber-900">Ticket code</p>
             <p className="font-mono text-2xl font-semibold tracking-wider">{ticket.ticket_code}</p>
             <p className="mt-1 text-xs">Keep this code to find this page again.</p>
           </div>
         )}
 
         {ticket.status === "confirmed" && ticket.promoted_at && (
-          <p role="status" className="border-l-4 border-emerald-600 bg-emerald-50 p-3.5 text-sm font-semibold text-emerald-900">
+          <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-semibold text-emerald-900">
             A spot opened up and you&apos;re off the waitlist. Your ticket is confirmed.
           </p>
         )}
@@ -122,7 +122,7 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
             <dt className={FIELD_LABEL}>Status</dt>
             <dd className="mt-0.5">
               <span
-                className={`inline-flex items-center rounded-sm border px-1.5 py-px font-display text-sm font-bold uppercase tracking-wider ${status.className}`}
+                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${status.className}`}
               >
                 {status.label}
               </span>
@@ -158,12 +158,12 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
         <CancelTicketForm ticketCode={ticket.ticket_code} linkKey={linkKey} />
       )}
       {ticket.status === "checked_in" && (
-        <p className="border-t border-ink/15 px-6 py-3 text-sm text-ink/70">
+        <p className="border-t border-ink/10 px-6 py-3 text-sm text-ink/70">
           You&apos;ve checked in, so this registration can no longer be cancelled.
         </p>
       )}
 
-      <p className="border-t border-ink/15 bg-canvas px-6 py-3 text-xs text-ink/70">
+      <p className="border-t border-ink/10 bg-canvas px-6 py-3 text-xs text-ink/70">
         Lost this page?{" "}
         <Link href="/tickets/lookup" className={ui.link}>
           Find your ticket
@@ -177,7 +177,7 @@ export async function TicketView({ code, linkKey }: { code: string; linkKey: str
 export function TicketSkeleton() {
   return (
     <div
-      className="h-[36rem] animate-pulse border-2 border-ink/20 bg-white"
+      className="h-[36rem] animate-pulse rounded-2xl border border-ink/10 bg-white"
       aria-busy="true"
       aria-label="Loading ticket"
     />
