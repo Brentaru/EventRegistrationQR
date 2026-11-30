@@ -38,6 +38,13 @@ type DbResult = {
  * "Checked in". The staff member comes from the session, never from the form.
  */
 export async function checkInTicket(eventId: string, prev: CheckInState, formData: FormData): Promise<CheckInState> {
+  const next = await runCheckIn(eventId, prev, formData);
+  // Results that don't change the numbers (Already checked in, Invalid, …) carry no counts.
+  // Keep the last ones, so the counter never jumps back to the count from page load.
+  return next.counts ? next : { ...next, counts: prev.counts };
+}
+
+async function runCheckIn(eventId: string, prev: CheckInState, formData: FormData): Promise<CheckInState> {
   const staff = await requireStaff();
   const seq = prev.seq + 1; // lets the screen tell "same result again" from "no new result"
 
