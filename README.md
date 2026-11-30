@@ -53,7 +53,8 @@ In the Supabase dashboard, open **SQL Editor** and run these files in order:
 
 1. `supabase/migrations/20261123000000_init.sql`: tables, constraints and the register/check-in functions
 2. `supabase/migrations/20261129000000_index_checked_in_by.sql`: one extra index
-3. `supabase/seed.sql`: demo events, registrations and the staff account (safe to run again)
+3. `supabase/migrations/20261130000000_event_management.sql`: unique ticket prefixes and the `save_event` function
+4. `supabase/seed.sql`: demo events, registrations and the staff account (safe to run again)
 
 With the Supabase CLI instead: `supabase db push`, then run `seed.sql`.
 
@@ -91,7 +92,8 @@ Sign in at `/staff/login` (also linked in the page footer). The password is stor
   - ✓ **Checked in** (green) with the attendee's name
   - ! **Already checked in** (yellow) with the first check-in time
   - ✕ **Invalid ticket** (red) for unknown codes or codes from another event
-- **Attendee lists** (`/staff/events`, `/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. Cards on phones, a table on wider screens.
+- **Events** (`/staff/events`, Organizer only for changes): create (`/staff/events/new`) and edit (`/staff/events/[id]/edit`) title, ticket prefix, description, venue, date, start and end time (Cebu time), capacity and status (**Draft**, **Published**, **Closed**). Draft and Closed events are hidden from attendees; Closed events take no new registrations, but existing tickets still open and still check in at the door.
+- **Attendee lists** (`/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. Cards on phones, a table on wider screens.
 
 ## How the rules are enforced
 
@@ -106,6 +108,12 @@ Every rule is checked on the server. The disabled button and form messages are o
 | A ticket checks in only once | `check_in_ticket()` returns "already checked in" with the first time |
 | Staff pages are staff-only | `src/proxy.ts` (fast cookie check) **and** `requireStaff()` at the top of every staff page and action |
 | Ticket lookup never shows another person's details | Ticket pages need a private link key or a matching code + email/mobile; the page never loads email or mobile |
+| Only Published events are shown to attendees | `listPublishedEvents()` / `getPublishedEvent()` filter on status; `register_attendee()` refuses anything not Published |
+| Event end time after start time, capacity at least 1 | Zod schema in the form action, backed by the table's `events_end_after_start` and capacity check constraints |
+| Capacity can't go below the number registered | `save_event()` counts Confirmed + Checked in while the event row is locked (the same lock `register_attendee()` takes, so a registration can't slip in between) |
+| Ticket prefix stays stable | Unique per event; `save_event()` refuses to change it once any ticket was issued |
+| An event with registrations can't go back to Draft | `save_event()` (close it instead, so ticket holders keep their event page) |
+| Only Organizers manage events | `requireOrganizer()` in the event pages and the save action |
 | Passwords hashed | bcrypt (cost 12); unknown usernames are compared against a dummy hash so timing doesn't reveal valid usernames |
 | No SQL built from user input | All database access goes through the Supabase client or parameterized database functions |
 
@@ -161,6 +169,7 @@ src/
     staff-auth/     04 Staff sign-in, session cookie
     check-in/       05 Check-in screen
     attendees/      06 Attendee list
+    event-management/ 07 Create, edit and close events
   shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links.
   proxy.ts        Fast sign-in check that sends signed-out visitors away from /staff pages.
 supabase/
@@ -181,7 +190,8 @@ Inside a slice:
 
 ## Known limitations
 
-- **Level 2 not built yet:** event management, waitlist, cancellation, staff dashboard, CSV export, undo check-in. The database already has the `draft/closed` and `waitlisted/cancelled` statuses, and the check-in screen already has result cards for them.
+- **Level 2 in progress:** event management is done; waitlist, cancellation, staff dashboard, CSV export and undo check-in are next. The database already has the `waitlisted/cancelled` statuses, and the check-in screen already has result cards for them.
+- **Events are one day long.** The form takes one date with a start and end time, as in the brief; events that run past midnight aren't supported.
 - **No camera scanning yet** (Level 3). Check-in works by typing or with a USB/phone scanner that types the code.
 - **No rate limiting** on ticket lookup and check-in yet (Level 3).
 - **Not deployed yet.** Runs locally; a Vercel deployment is planned.
@@ -212,4 +222,15 @@ Run on Nov 29, 2026, against the seed data, on a phone-sized screen (375 × 812)
 
 ### Level 2
 
-Not started.
+| # | Check | Result |
+|---|---|---|
+| 1 | Create a Draft event: attendees cannot see it. Publish it: it appears | ✅ Pass (hidden from the list and its link shows "Event not found"; listed once Published) |
+| 2 | Try to save an event whose end time is before its start time: blocked | ✅ Pass ("End time must be after the start time.") |
+| 3 | Try to lower capacity below the number registered: blocked with a message | ✅ Pass (React Study Jam, 5 registered, capacity 4: "5 people are already registered, so capacity can't go below 5.") |
+| 4 | Fill an event, then join the waitlist and see your position | ⏳ Not built yet |
+| 5 | Scan a waitlisted ticket: "On waitlist — not confirmed" | ⏳ Not built yet |
+| 6 | Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled" | ⏳ Not built yet |
+| 7 | Promote the first waitlisted person: they now check in successfully | ⏳ Not built yet |
+| 8 | Try to cancel a checked-in registration: blocked | ⏳ Not built yet |
+| 9 | Undo a check-in: the ticket can be checked in again, and the undo is recorded | ⏳ Not built yet |
+| 10 | Dashboard counts match the attendee list. CSV export opens correctly in Excel | ⏳ Not built yet |

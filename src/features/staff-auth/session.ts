@@ -57,3 +57,13 @@ export async function hasValidSession(): Promise<boolean> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   return (await verifySessionToken(token)) !== null;
 }
+
+/**
+ * Like requireStaff(), but only Organizers get through. Used for event management: door staff
+ * only check people in. Anyone else is sent back to the staff home page.
+ */
+export async function requireOrganizer(): Promise<Staff> {
+  const staff = await requireStaff();
+  if (staff.role !== "organizer") redirect("/staff");
+  return staff;
+}

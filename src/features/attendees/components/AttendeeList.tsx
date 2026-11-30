@@ -4,6 +4,7 @@ import { requireStaff } from "@/features/staff-auth/session";
 import { formatDate, formatDateTime, formatTimeRange } from "@/shared/time";
 import { getStaffEvent, listRegistrations, type Registration } from "../queries";
 import { attendeeTotals, matchesSearch } from "../totals";
+import { EventStatusBadge } from "./EventStatusBadge";
 
 const STATUS: Record<Registration["status"], { label: string; className: string }> = {
   confirmed: { label: "Not checked in", className: "bg-gray-100 text-gray-800 ring-gray-500/20" },
@@ -34,8 +35,10 @@ function Stat({ label, value, of }: { label: string; value: number; of: number }
   );
 }
 
-export async function AttendeeList({ eventId, q }: { eventId: string; q: string }) {
-  await requireStaff(); // the real access check: this page shows emails and mobile numbers
+type Props = { eventId: string; q: string; saved?: "created" | "updated" };
+
+export async function AttendeeList({ eventId, q, saved }: Props) {
+  const staff = await requireStaff(); // the real access check: this page shows emails and mobile numbers
   const event = await getStaffEvent(eventId);
   if (!event) notFound();
 
@@ -46,8 +49,28 @@ export async function AttendeeList({ eventId, q }: { eventId: string; q: string 
 
   return (
     <div className="space-y-5">
+      {saved && (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+          <span aria-hidden="true">✓ </span>
+          {saved === "created" ? "Event created." : "Changes saved."}
+        </p>
+      )}
+
       <div>
-        <h1 className="text-2xl font-bold">{event.title}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold">{event.title}</h1>
+            <EventStatusBadge event={event} />
+          </div>
+          {staff.role === "organizer" && (
+            <Link
+              href={`/staff/events/${event.id}/edit`}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50"
+            >
+              Edit event
+            </Link>
+          )}
+        </div>
         <p className="text-sm text-gray-600">
           {formatDate(event.starts_at)} · {formatTimeRange(event.starts_at, event.ends_at)} (Cebu time) · {event.venue}
         </p>

@@ -49,3 +49,38 @@ export function formatTimeRange(start: DateInput, end: DateInput): string {
 export function formatDateTime(d: DateInput): string {
   return dateTimeFormat.format(toDate(d));
 }
+
+// ---------------------------------------------------------------------------
+// Form inputs. <input type="date"> and <input type="time"> work with plain "2026-12-12" and
+// "13:00" values, with no time zone. These convert between those values and real instants,
+// always reading them as Cebu time. Manila has no daylight saving, so +08:00 is always right.
+// ---------------------------------------------------------------------------
+
+const inputDateFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: CEBU_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const inputTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: CEBU_TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** "2026-12-12": the Cebu date, for <input type="date"> */
+export function toDateInput(d: DateInput): string {
+  return inputDateFormat.format(toDate(d));
+}
+
+/** "13:00": the Cebu time, for <input type="time"> */
+export function toTimeInput(d: DateInput): string {
+  return inputTimeFormat.format(toDate(d));
+}
+
+/** "2026-12-12" + "13:00" read as Cebu time, giving "2026-12-12T13:00:00+08:00" */
+export function fromCebuInputs(date: string, time: string): string {
+  return `${date}T${time}:00+08:00`;
+}
