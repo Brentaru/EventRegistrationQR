@@ -19,7 +19,7 @@ export function UndoCheckInControl({ formAction, pending, ticketCode, name }: Pr
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="rounded-xl border-2 border-current px-3 py-1.5 text-sm font-semibold hover:bg-white"
+        className="rounded-lg border border-ink/20 bg-white px-3 py-1.5 text-sm font-semibold text-ink hover:border-ink/50"
       >
         Undo check-in
       </button>
@@ -30,7 +30,7 @@ export function UndoCheckInControl({ formAction, pending, ticketCode, name }: Pr
     <form action={formAction} className="space-y-2" aria-label={`Undo ${name}'s check-in`}>
       <input type="hidden" name="intent" value="undo" />
       <input type="hidden" name="ticketCode" value={ticketCode} />
-      <p className="text-sm font-semibold">Undo {name}&apos;s check-in? The ticket can then be checked in again.</p>
+      <p className="text-sm font-semibold text-ink">Undo {name}&apos;s check-in? The ticket can then be checked in again.</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"

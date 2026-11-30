@@ -1,35 +1,43 @@
 import { formatDateTime } from "@/shared/time";
 import type { CheckInResult } from "../actions";
 
-// Every result has a big icon + a headline in words + a colour, so it never relies on colour
-// alone (the brief requires text and colour).
-// band: the solid strip with the headline, readable from arm's length. box: the body below it.
-type Look = { band: string; box: string; icon: string; headline: string };
+// Every result has an icon + a headline in words + a colour, so it never relies on colour
+// alone (the brief requires text and colour). The coloured circle and headline are what door
+// staff read at a glance; the details sit below in plain text.
+type Look = { border: string; circle: string; title: string; icon: string; headline: string };
 
 const GREEN: Look = {
-  band: "bg-emerald-600 text-white",
-  box: "border-emerald-600 bg-emerald-50 text-emerald-950",
+  border: "border-emerald-200",
+  circle: "bg-emerald-600 text-white",
+  title: "text-emerald-700",
   icon: "✓",
   headline: "Checked in",
 };
 const YELLOW: Look = {
-  band: "bg-amber-400 text-amber-950",
-  box: "border-amber-400 bg-amber-50 text-amber-950",
+  border: "border-amber-300",
+  circle: "bg-amber-400 text-amber-950",
+  title: "text-amber-800",
   icon: "!",
   headline: "Already checked in",
 };
 const RED = (headline: string): Look => ({
-  band: "bg-red-600 text-white",
-  box: "border-red-600 bg-red-50 text-red-950",
+  border: "border-red-200",
+  circle: "bg-red-600 text-white",
+  title: "text-red-700",
   icon: "✕",
   headline,
 });
 const UNDONE: Look = {
-  band: "bg-ink text-white",
-  box: "border-brand-600 bg-brand-50 text-brand-950",
+  border: "border-brand-200",
+  circle: "bg-brand-600 text-white",
+  title: "text-brand-700",
   icon: "↺",
   headline: "Check-in undone",
 };
+
+const NAME = "text-lg font-bold leading-snug text-ink";
+const CODE = "font-mono text-sm text-ink/55";
+const NOTE = "mt-2 text-sm leading-relaxed text-ink/75";
 
 /** `action`: an optional control under the result (the Undo button on Checked in results). */
 export function ResultCard({ result, action }: { result: CheckInResult; action?: React.ReactNode }) {
@@ -45,8 +53,8 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
       look = GREEN;
       body = (
         <>
-          <p className="text-2xl font-bold">{result.fullName}</p>
-          <p className="font-mono">{result.ticketCode}</p>
+          <p className={NAME}>{result.fullName}</p>
+          <p className={CODE}>{result.ticketCode}</p>
         </>
       );
       break;
@@ -54,9 +62,9 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
       look = YELLOW;
       body = (
         <>
-          <p className="text-2xl font-bold">{result.fullName}</p>
-          <p className="font-mono">{result.ticketCode}</p>
-          <p className="mt-1 font-semibold">First checked in: {formatDateTime(result.at)}</p>
+          <p className={NAME}>{result.fullName}</p>
+          <p className={CODE}>{result.ticketCode}</p>
+          <p className="mt-2 text-sm font-semibold text-amber-900">First checked in {formatDateTime(result.at)}</p>
         </>
       );
       break;
@@ -64,8 +72,8 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
       look = RED("Invalid ticket");
       body = (
         <>
-          <p className="font-mono">{result.typed}</p>
-          <p className="mt-1">This code doesn&apos;t exist or is for a different event. Do not let them in.</p>
+          <p className={CODE}>{result.typed}</p>
+          <p className={NOTE}>This code doesn&apos;t exist or is for a different event. Do not let them in.</p>
         </>
       );
       break;
@@ -73,8 +81,8 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
       look = RED("On waitlist — not confirmed");
       body = (
         <>
-          <p className="font-mono">{result.ticketCode}</p>
-          <p className="mt-1">This person is on the waitlist and has no confirmed spot. Do not let them in.</p>
+          <p className={CODE}>{result.ticketCode}</p>
+          <p className={NOTE}>This person is on the waitlist and has no confirmed spot. Do not let them in.</p>
         </>
       );
       break;
@@ -82,8 +90,8 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
       look = RED("Cancelled");
       body = (
         <>
-          <p className="font-mono">{result.ticketCode}</p>
-          <p className="mt-1">This registration was cancelled, so the ticket is no longer valid. Do not let them in.</p>
+          <p className={CODE}>{result.ticketCode}</p>
+          <p className={NOTE}>This registration was cancelled, so the ticket is no longer valid. Do not let them in.</p>
         </>
       );
       break;
@@ -91,8 +99,8 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
       look = RED("Not the event day");
       body = (
         <>
-          <p className="font-mono">{result.ticketCode}</p>
-          <p className="mt-1">This ticket is valid, but check-in only opens on the day of the event.</p>
+          <p className={CODE}>{result.ticketCode}</p>
+          <p className={NOTE}>This ticket is valid, but check-in only opens on the day of the event.</p>
         </>
       );
       break;
@@ -100,9 +108,9 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
       look = UNDONE;
       body = (
         <>
-          <p className="text-2xl font-bold">{result.fullName}</p>
-          <p className="font-mono">{result.ticketCode}</p>
-          <p className="mt-1">Back to &ldquo;Not checked in&rdquo;. The ticket can be checked in again. This undo is recorded.</p>
+          <p className={NAME}>{result.fullName}</p>
+          <p className={CODE}>{result.ticketCode}</p>
+          <p className={NOTE}>Back to &ldquo;Not checked in&rdquo;. The ticket can be checked in again. This undo is recorded.</p>
         </>
       );
       break;
@@ -110,27 +118,28 @@ export function ResultCard({ result, action }: { result: CheckInResult; action?:
       look = RED("Could not undo");
       body = (
         <>
-          <p className="font-mono">{result.ticketCode}</p>
-          <p className="mt-1">This ticket isn&apos;t checked in for this event, so there is nothing to undo.</p>
+          <p className={CODE}>{result.ticketCode}</p>
+          <p className={NOTE}>This ticket isn&apos;t checked in for this event, so there is nothing to undo.</p>
         </>
       );
       break;
     case "error":
       look = RED("Could not check in");
-      body = <p>Something went wrong. Please try again.</p>;
+      body = <p className={NOTE}>Something went wrong. Please try again.</p>;
       break;
   }
 
   return (
-    <div className={`overflow-hidden rounded-2xl border-2 ${look.box}`}>
-      <div className={`flex items-center gap-3 px-4 py-3 ${look.band}`}>
-        <span aria-hidden="true" className="text-3xl font-extrabold leading-none">
-          {look.icon}
-        </span>
-        <p className="text-2xl font-extrabold tracking-tight">{look.headline}</p>
-      </div>
-      <div className="min-w-0 px-4 py-4">
-        {body}
+    <div className={`flex gap-4 rounded-2xl border bg-white p-4 sm:p-5 ${look.border}`}>
+      <span
+        aria-hidden="true"
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-2xl font-extrabold ${look.circle}`}
+      >
+        {look.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={`text-xl font-extrabold leading-tight tracking-tight ${look.title}`}>{look.headline}</p>
+        <div className="mt-1">{body}</div>
         {action && <div className="mt-3">{action}</div>}
       </div>
     </div>
