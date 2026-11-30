@@ -50,10 +50,19 @@ export async function EventDetails({ id }: { id: string }) {
         )}
         {availability.state === "full" && (
           <>
+            {/* Register stays visible but disabled (Level 1); the waitlist is the way in (Level 2). */}
+            <button
+              type="button"
+              disabled
+              aria-describedby="waitlist-note"
+              className="block w-full cursor-not-allowed rounded-lg bg-gray-200 px-4 py-3 text-center text-base font-semibold text-gray-500"
+            >
+              Register · Full
+            </button>
             <Link
               href={`/events/${event.id}/register`}
               aria-describedby="waitlist-note"
-              className="block w-full rounded-lg border-2 border-blue-600 bg-white px-4 py-3 text-center text-base font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              className="mt-3 block w-full rounded-lg border-2 border-blue-600 bg-white px-4 py-3 text-center text-base font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
               Join the waitlist
             </Link>

@@ -86,7 +86,7 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 
 ### Attendee
 - **Event list** (`/`): upcoming events with date, Cebu time, venue and "12 of 30 spots left". Full events show **Full**; past events are listed under "Past events" and marked **Ended**.
-- **Event details** (`/events/[id]`): description and a **Register** button. A full event offers **Join the waitlist** instead and shows how many people are waiting; an ended event has a disabled button with the reason.
+- **Event details** (`/events/[id]`): description and a **Register** button. On a full event the Register button is disabled (**Register · Full**), with **Join the waitlist** below it and how many people are waiting; an ended event has a disabled button with the reason.
 - **Registration** (`/events/[id]/register`): full name, email and mobile (`09` + 9 digits). Errors appear next to each field. Duplicate emails get a friendly message with a link to find the existing ticket.
 - **Ticket page** (`/tickets/[code]?k=…`): event, date, time, venue, attendee name, status, ticket code and a QR code that contains only the ticket code. Built for phone screens.
 - **Find my ticket** (`/tickets/lookup`): ticket code + email *or* mobile. Any mismatch shows only "Ticket not found".
@@ -241,24 +241,24 @@ Inside a slice:
 
 ## Acceptance checklist
 
-Level 1 run on Nov 29, 2026; Level 2 checks on Nov 30, 2026. All against the seed data, on a phone-sized screen (375 × 812).
+All 22 checks re-run together on Nov 30, 2026, after Level 2 was finished, against the seed data on a phone-sized screen (375 × 812). The production build, TypeScript and ESLint pass.
 
 ### Level 1
 
 | # | Check | Result |
 |---|---|---|
 | 1 | Register for Cebu Dev Meetup 2026 on a phone-sized screen and see a ticket with a QR code | ✅ Pass |
-| 2 | Scan the QR with any phone QR app: it shows the same ticket code | ✅ Pass (decoded from a screenshot of the ticket page: `CDM-KCZVKQ`, same as shown) |
+| 2 | Scan the QR with any phone QR app: it shows the same ticket code | ✅ Pass (decoded from a screenshot of the ticket page: `CDM-JYT7UX`, same as shown) |
 | 3 | Refresh the browser, then find the ticket again with ticket code + email | ✅ Pass |
 | 4 | A wrong ticket code or wrong email shows "Ticket not found" and no details | ✅ Pass (both cases) |
 | 5 | Register the same email twice for one event: the second attempt is blocked | ✅ Pass ("This email is already registered for this event") |
 | 6 | Submit the form with a bad email and a 10-digit mobile number: both show errors | ✅ Pass (an error under each field) |
-| 7 | Open the seeded full event: it shows "Full" and the Register button is disabled | ✅ Pass (React Study Jam: "Full", "0 of 5 spots left", disabled button) |
+| 7 | Open the seeded full event: it shows "Full" and the Register button is disabled | ✅ Pass (React Study Jam: "Full", "0 of 5 spots left", a disabled **Register · Full** button, with **Join the waitlist** below it for Level 2) |
 | 8 | Open a staff page while signed out: you are sent to the sign-in page | ✅ Pass (`/staff/check-in` and `/staff/events/…`) |
 | 9 | Check in a valid ticket: green "Checked in" with the name | ✅ Pass |
 | 10 | Check in the same ticket again: yellow "Already checked in" with the first time | ✅ Pass |
 | 11 | Enter a made-up code, and a real code from a different event: both show "Invalid ticket" | ✅ Pass (`CDM-999999` and `PYC-H9TQ2Z`) |
-| 12 | The attendee list shows correct registered and checked-in totals | ✅ Pass (3 / 30 registered, 1 / 3 checked in after the test above) |
+| 12 | The attendee list shows correct registered and checked-in totals | ✅ Pass (3 / 30 registered, 1 / 3 checked in after the tests above; the check-in screen counter showed the same 1 / 3) |
 
 ### Level 2
 
