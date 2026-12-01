@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). **Level 2: built** (all 10 checks pass). **Level 3: in progress** (12 Camera QR scanning built; 13, 15 and 17 next). |
+| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). **Level 2: built** (all 10 checks pass). **Level 3: in progress** (12 Camera QR scanning and 13 Race conditions done; 15 and 17 next). |
 | **Stack** | Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres · Zod · bcrypt · jose · qrcode |
 | **Time zone** | Cebu time (Asia/Manila, UTC+8), 12-hour AM/PM on screen |
 
@@ -165,9 +165,27 @@ Every rule is checked on the server. The disabled button and form messages are o
 
 ### Two people, one last spot (race conditions)
 
-`register_attendee()` starts with `SELECT … FROM events WHERE id = … FOR UPDATE`, which **locks that event's row** until the registration is saved. If two people submit for the last spot at the same moment, the second request waits for the first to finish, then counts again and gets "full". The unique index on email is a second safety net against double submits.
+Every rule that two people could break at the same moment is checked **inside a database function, inside one transaction, while holding a row lock**. The app never counts in JavaScript and then writes; it calls one function that counts and writes together.
 
-`check_in_ticket()` does the same with the **ticket's row** (`FOR UPDATE`), so if two staff phones scan the same ticket at once, only one gets "Checked in" and the other gets "Already checked in".
+| Race | Lock | What the loser gets |
+|---|---|---|
+| Two people register for the last spot | `register_attendee()` starts with `SELECT … FROM events WHERE id = … FOR UPDATE`, locking **that event's row** until its registration is saved. The second request waits, then counts again with the first one included. | "Sorry, this event just filled up. You can join the waitlist instead." (or Waitlisted, if they chose the waitlist) |
+| A registration and a waitlist promotion | `promote_next()` takes the same event-row lock, so a new registration and a promotion can't both take one free spot. | No free spot |
+| Capacity edit vs. registration | `save_event()` takes the same lock, so capacity can't drop below the count while someone is being added. | "Capacity can't go below N" |
+| Two staff phones scan the same ticket | `check_in_ticket()` locks **the ticket's row** (`FOR UPDATE`). The second scan waits, then sees it already checked in. | "Already checked in" with the first time |
+| Undo and scan at once | `undo_check_in()` locks the same ticket row. | Each sees the other's result |
+| One person double-submits the form | A unique index allows one active registration per email per event; a second insert fails and the function returns "duplicate". | "This email is already registered for this event" |
+
+Row locks were chosen over "check, then insert" in the app because only the database can see every request at once. The lock is held for a few milliseconds per registration, so normal traffic doesn't notice it.
+
+**How it was tested:** `node scripts/race-test.mjs` creates a throwaway event with one spot, fires 20 truly simultaneous requests at the real functions (each its own HTTP call and transaction), checks the results, and deletes everything it made. It passed three runs in a row:
+
+- 20 people register for the last spot at once: 1 `ok`, 19 `full`.
+- The same with the waitlist allowed: 1 `ok`, 19 `waitlisted`, and exactly 1 confirmed row in the database.
+- 20 phones check in the same ticket at once: 1 `checked_in`, 19 `already_checked_in`, all reporting the same first check-in time.
+- The same email submitted 20 times at once: 1 `ok`, 19 `duplicate`.
+
+The full app path was tested too: two browser windows submitted the registration form for the last spot at the same moment. One got its ticket, the other "Sorry, this event just filled up. You can join the waitlist instead."
 
 ### Ticket codes and private ticket links
 
@@ -234,6 +252,9 @@ src/
   shared/         Code used by 2+ slices: Supabase client, settings, Cebu-time formatting, ticket links,
                   and ui/ (logo, date tile, shared styles, staff tabs).
   proxy.ts        Fast sign-in check that sends signed-out visitors away from /staff pages.
+scripts/
+  upload-seed-images.mjs  Uploads the demo cover photos to Storage and links them to the seed events.
+  race-test.mjs           Fires simultaneous registrations and check-ins at the database to prove only one wins.
 supabase/
   migrations/     Tables, constraints and the database functions that enforce the rules.
   seed.sql        Demo events, registrations and staff accounts.
@@ -305,4 +326,5 @@ All 22 checks re-run together on Nov 30, 2026, after Level 2 was finished, and a
 | # | Check | Result |
 |---|---|---|
 | 12 | Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan | ✅ Pass on a laptop browser (camera fed a real ticket QR): `CDM-7K3P9Q` checked in green, the counter went to 1 / 2, and 2 seconds later the scanner was ready again. Held in view for 8 seconds, the same ticket was sent only once; a different code shown next was read automatically ("Invalid ticket"). Blocked camera: clear message, typing still checks in. ⏳ Phone-to-phone over HTTPS to be re-checked after deployment (17) |
-
+| 13 | Two browsers register for the last spot at the same moment: only one gets it | ✅ Pass (two browser windows, same moment: one got ticket `RCB-Y8RQV8`, the other "Sorry, this event just filled up. You can join the waitlist instead." Database level: 20 simultaneous registrations for 1 spot, 1 `ok` and 19 `full`, three runs in a row; see `scripts/race-test.mjs`) |
+| 13 | Two devices check in the same ticket at the same moment: only one says "Checked in" | ✅ Pass (20 simultaneous check-ins of one ticket: 1 `checked_in`, 19 `already_checked_in`, all with the same first check-in time, three runs in a row) |
