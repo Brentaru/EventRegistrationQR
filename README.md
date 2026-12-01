@@ -4,13 +4,15 @@
 
 | | |
 |---|---|
-| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). **Level 2: built** (all 10 checks pass). **Level 3: in progress** (12 Camera QR scanning, 13 Race conditions and 15 Email confirmation done; 17 Deployment next). |
-| **Stack** | Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres · Zod · bcrypt · jose · qrcode |
+| **Live demo** | **https://quick-check-alpha.vercel.app** (HTTPS, so the camera works on phones). Staff sign-in: see [Demo staff login](#demo-staff-login) |
+| **Level reached** | **Level 3** (4 of the 6 items: 12 Camera QR scanning, 13 Last-spot race condition, 15 Email confirmation, 17 Deployment). Level 1: all 12 checks pass. Level 2: all 10 checks pass. Not built: 14 (rate limiting) and 16 (full audit log). |
+| **Stack** | Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres + Storage · Zod · bcrypt · jose · qrcode · @zxing/browser (camera scanning) · Nodemailer (SMTP) · hosted on Vercel |
 | **Time zone** | Cebu time (Asia/Manila, UTC+8), 12-hour AM/PM on screen |
 
 ## Contents
 
 - [Run it locally](#run-it-locally)
+- [Deployment](#deployment)
 - [Demo staff login](#demo-staff-login)
 - [Features](#features)
 - [Design](#design)
@@ -78,6 +80,16 @@ With the Supabase CLI instead: `supabase db push`, then run `seed.sql` and the p
 | Python Cebu Meetup | Sun, Nov 8, 2026 · 2:00–5:00 PM | 40 | 2 (1 checked in) | Shows **Ended** |
 
 Seeded ticket codes for testing check-in: `CDM-7K3P9Q`, `CDM-X8N4WE` (Cebu Dev Meetup), `RSJ-4H7KQ2` (React Study Jam, a different event). Waitlisted: `RSJ-6QJM4P` (Nico Fernandez, #1) and `RSJ-B3XV8K` (Lea Ramos, #2).
+
+## Deployment
+
+The live demo runs on **Vercel** (the Next.js app) with the same **Supabase** project for the database and image storage. Vercel serves it over HTTPS, which browsers require before they allow the camera.
+
+1. Import the GitHub repository into Vercel (framework: Next.js; the default build command `npm run build` is used).
+2. In **Settings → Environment Variables**, add every setting from the table above with the production values. Set `APP_URL` to the deployed address with `https://` and no trailing slash, for example `https://quick-check-alpha.vercel.app`, so email links point to the live site.
+3. Deploy. Every push to `main` deploys again.
+
+The settings are checked when the app starts: a missing or malformed value (for example `APP_URL` without `https://`) stops the build with a message naming the setting.
 
 ## Demo staff login
 
@@ -280,12 +292,13 @@ Inside a slice:
 
 - **The dashboard isn't live.** Its counts are fresh each time the page loads; only the check-in screen counter refreshes by itself (every 10 seconds).
 - **Excel shows `########` in the time columns** until the column is widened (double-click the column border). They are real date-times, so they sort and filter correctly.
-- **No automatic promotion or emails.** Staff promote people by hand, and a promoted person sees it the next time they open their ticket page (there is no email or SMS).
+- **No automatic promotion.** Staff promote people from the waitlist by hand; the promoted person then gets an email and sees the QR code on their ticket page. There is no SMS.
 - **Events are one day long.** The form takes one date with a start and end time, as in the brief; events that run past midnight aren't supported.
 - **Emails go to a sandbox.** For the review, every email lands in a Mailtrap test inbox, not a real one. Sending to real people would need a sending service (for example Resend or Postmark) and a verified domain. Mailtrap's free plan accepts about one email per second; the retry covers short bursts.
-- **Camera scanning needs HTTPS on phones.** Browsers only allow the camera on secure pages; `localhost` counts as secure, so it works on a laptop during development. Phone testing needs the deployed HTTPS link (Level 3 item 17).
-- **No rate limiting** on ticket lookup and check-in yet (Level 3).
-- **Not deployed yet.** Runs locally; a Vercel deployment is planned.
+- **Camera scanning needs HTTPS on phones.** Browsers only allow the camera on secure pages. The deployed link is HTTPS; locally, `localhost` counts as secure on a laptop, but a phone on the dev server's Network address does not get the camera (typing the code still works).
+- **No rate limiting** on ticket lookup and check-in (Level 3 item 14 is not built). Ticket codes are random and ticket links are signed, so guessing is still impractical.
+- **The audit log covers undo check-in only.** Roles (Organizer and Door staff) are in place, but item 16's full audit log of every key action is not built.
+- **The live demo shares one database.** Anyone testing the live link changes the same demo data; to reset it, delete the rows in `audit_logs` and `registrations`, then run `supabase/seed.sql` again.
 - **"Not found" pages return HTTP 200**, not 404. Next.js 16 streams pages, and the status code is sent before the page knows the event or ticket is missing. Visitors still see the correct message.
 - **Sessions are stateless** (signed cookie, 8 hours). Signing out deletes the cookie. A deleted staff account is refused on the next page load because `requireStaff()` checks the database.
 - **`CHECKIN_EVENT_DAY_ONLY` is `false` by default** so check-in can be tested on any day. Set it to `true` for the real event.
@@ -328,10 +341,15 @@ All 22 checks re-run together on Nov 30, 2026, after Level 2 was finished, and a
 
 ### Level 3
 
-| # | Check | Result |
-|---|---|---|
-| 12 | Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan | ✅ Pass on a laptop browser (camera fed a real ticket QR): `CDM-7K3P9Q` checked in green, the counter went to 1 / 2, and 2 seconds later the scanner was ready again. Held in view for 8 seconds, the same ticket was sent only once; a different code shown next was read automatically ("Invalid ticket"). Blocked camera: clear message, typing still checks in. ⏳ Phone-to-phone over HTTPS to be re-checked after deployment (17) |
-| 13 | Two browsers register for the last spot at the same moment: only one gets it | ✅ Pass (two browser windows, same moment: one got ticket `RCB-Y8RQV8`, the other "Sorry, this event just filled up. You can join the waitlist instead." Database level: 20 simultaneous registrations for 1 spot, 1 `ok` and 19 `full`, three runs in a row; see `scripts/race-test.mjs`) |
-| 13 | Two devices check in the same ticket at the same moment: only one says "Checked in" | ✅ Pass (20 simultaneous check-ins of one ticket: 1 `checked_in`, 19 `already_checked_in`, all with the same first check-in time, three runs in a row) |
-| 15 | Registration and waitlist-promotion emails arrive in the sandbox inbox with the QR or ticket link | ✅ Pass (Mailtrap sandbox received: "Your ticket" for Cebu Dev Meetup 2026 and for Cebu UX & Design Night, each with the QR image, code and "Open your ticket" link; "You're on the waitlist" for React Study Jam with the place in line; and, after staff promoted Nico Fernandez, "A spot opened up: your ticket for React Study Jam" with the QR and link) |
+Level 3 asks for at least 3 of its 6 items; this project did 12, 13, 15 and 17. Checks that belong to the items not built (14 and 16) are marked as such.
+
+| # | Item | Check | Result |
+|---|---|---|---|
+| 1 | 12 | Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan | ✅ Pass on a laptop browser (camera fed a real ticket QR): `CDM-7K3P9Q` checked in green, the counter went to 1 / 2, and 2 seconds later the scanner was ready again. Held in view for 8 seconds, the same ticket was sent only once; a different code shown next was read automatically ("Invalid ticket"). Blocked camera: clear message, typing still checks in. ⏳ Phone-to-phone on the live HTTPS link still to be checked (see row 7) |
+| 2 | 13 | Two browsers register for the last spot at the same moment: only one gets it | ✅ Pass (two browser windows, same moment: one got ticket `RCB-Y8RQV8`, the other "Sorry, this event just filled up. You can join the waitlist instead." Database level: 20 simultaneous registrations for 1 spot, 1 `ok` and 19 `full`, three runs in a row; see `scripts/race-test.mjs`) |
+| 3 | 13 | Two devices check in the same ticket at the same moment: only one says "Checked in" | ✅ Pass (20 simultaneous check-ins of one ticket: 1 `checked_in`, 19 `already_checked_in`, all with the same first check-in time, three runs in a row) |
+| 4 | 14 | Guess a sequential or edited ticket code: never valid | ➖ Item 14 not built (no rate limiting). The code side holds anyway: codes are 6 random characters, so `CDM-999999` showed "Invalid ticket" (Level 1 check 11), and an edited ticket link has no valid signed key, so it shows "Ticket not found" |
+| 5 | 15 | Registration and waitlist-promotion emails arrive in the sandbox inbox with the QR or ticket link | ✅ Pass (Mailtrap sandbox received: "Your ticket" for Cebu Dev Meetup 2026 and for Cebu UX & Design Night, each with the QR image, code and "Open your ticket" link; "You're on the waitlist" for React Study Jam with the place in line; and, after staff promoted Nico Fernandez, "A spot opened up: your ticket for React Study Jam" with the QR and link) |
+| 6 | 16 | Door staff cannot create or edit events; Organizer can | ➖ Item 16 not built (no full audit log). The role check exists: event pages and the save action call `requireOrganizer()`, which sends door staff back to the staff home |
+| 7 | 17 | The deployed link works on a phone over HTTPS, including the camera | ✅ Deployed at https://quick-check-alpha.vercel.app over HTTPS. Checked live on Dec 1, 2026: event list, photos and seat counts load; a staff page while signed out goes to sign-in; registering gave ticket `CDM-GYRKPF` with its QR code, and the server log showed the ticket email sent (the test registration was then deleted). ⏳ Camera scan from a phone on the live link still to be checked |
 
