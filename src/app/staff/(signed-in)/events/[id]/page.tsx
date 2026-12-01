@@ -20,6 +20,7 @@ export default function AttendeeListPage({ params, searchParams }: PageProps<"/s
             cancelled={typeof query.cancelled === "string" ? query.cancelled : undefined}
             promoted={typeof query.promoted === "string" ? query.promoted : undefined}
             undone={typeof query.undone === "string" ? query.undone : undefined}
+            imageFailed={query.image === "failed"}
           />
         ))}
       </Suspense>

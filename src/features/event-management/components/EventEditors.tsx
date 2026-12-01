@@ -36,6 +36,7 @@ export async function EditEventEditor({ id }: { id: string }) {
           initial={event.values}
           prefixLocked={event.hasRegistrations}
           taken={event.taken}
+          currentImageUrl={event.imageUrl}
           cancelHref={`/staff/events/${event.id}`}
         />
       </div>

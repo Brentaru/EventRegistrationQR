@@ -129,9 +129,11 @@ type Props = {
   cancelled?: string;
   promoted?: string;
   undone?: string;
+  /** The event saved, but its cover image didn't upload. */
+  imageFailed?: boolean;
 };
 
-export async function AttendeeList({ eventId, q, saved, cancelled, promoted, undone }: Props) {
+export async function AttendeeList({ eventId, q, saved, cancelled, promoted, undone, imageFailed }: Props) {
   const staff = await requireStaff(); // the real access check: this page shows emails and mobile numbers
   const event = await getStaffEvent(eventId);
   if (!event) notFound();
@@ -151,6 +153,11 @@ export async function AttendeeList({ eventId, q, saved, cancelled, promoted, und
         <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
           <span aria-hidden="true">✓ </span>
           {saved === "created" ? "Event created." : "Changes saved."}
+        </p>
+      )}
+      {imageFailed && (
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
+          The cover image didn&apos;t upload. The event itself is saved. Try the image again from Edit event.
         </p>
       )}
       {cancelled && (

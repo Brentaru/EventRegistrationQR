@@ -59,9 +59,11 @@ In the Supabase dashboard, open **SQL Editor** and run these files in order:
 5. `supabase/migrations/20261202000000_waitlist.sql`: the waitlist option in `register_attendee`, plus `promote_next` and `waitlist_position`
 6. `supabase/migrations/20261203000000_undo_check_in.sql`: the `audit_logs` table and the `undo_check_in` function
 7. `supabase/migrations/20261204000000_dashboard_counts.sql`: a `cancelled` count on the `event_summaries` view, for the dashboard
-8. `supabase/seed.sql`: demo events, registrations and the staff accounts (safe to run again)
+8. `supabase/migrations/20261205000000_event_images.sql`: an optional cover image per event, and the public `event-images` Storage bucket
+9. `supabase/seed.sql`: demo events, registrations and the staff accounts (safe to run again)
+10. Demo cover photos: `node scripts/upload-seed-images.mjs` (uploads `supabase/seed-images/` to the bucket and links each photo to its event)
 
-With the Supabase CLI instead: `supabase db push`, then run `seed.sql`.
+With the Supabase CLI instead: `supabase db push`, then run `seed.sql` and the photo script.
 
 **Seed data**
 
@@ -87,6 +89,7 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 
 ### Attendee
 - **Event list** (`/`): upcoming events with date, Cebu time, venue and "12 of 30 spots left". Full events show **Full**; past events are listed under "Past events" and marked **Ended**.
+- **Event cover images** (optional): on the event list the photo fills the right 30% of each card; on the event page it is a banner across the top. Events without one show the date tile only.
 - **Event details** (`/events/[id]`): description and a **Register** button. On a full event the Register button is disabled (**Register · Full**), with **Join the waitlist** below it and how many people are waiting; an ended event has a disabled button with the reason.
 - **Registration** (`/events/[id]/register`): full name, email and mobile (`09` + 9 digits). Errors appear next to each field. Duplicate emails get a friendly message with a link to find the existing ticket.
 - **Ticket page** (`/tickets/[code]?k=…`): event, date, time, venue, attendee name, status, ticket code and a QR code that contains only the ticket code. Built for phone screens.
@@ -105,7 +108,7 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
   - ✕ **On waitlist — not confirmed** and ✕ **Cancelled** (red), both with "Do not let them in"
   - **Undo check-in** on Checked in and Already checked in results, for a wrong scan (with an "Are you sure?" step). The card then shows ↺ **Check-in undone**, and the ticket can be checked in again.
   - A live counter above the code box (**18 / 25 checked in**, with a progress bar). It updates straight after each check-in or undo on this phone, and every 10 seconds from the server, so check-ins on other phones at the door show up too.
-- **Events** (`/staff/events`, Organizer only for changes): create (`/staff/events/new`) and edit (`/staff/events/[id]/edit`) title, ticket prefix, description, venue, date, start and end time (Cebu time), capacity and status (**Draft**, **Published**, **Closed**). Draft and Closed events are hidden from attendees; Closed events take no new registrations, but existing tickets still open and still check in at the door.
+- **Events** (`/staff/events`, Organizer only for changes): create (`/staff/events/new`) and edit (`/staff/events/[id]/edit`) title, ticket prefix, description, venue, date, start and end time (Cebu time), capacity, status (**Draft**, **Published**, **Closed**) and an optional **cover image** (JPG, PNG or WebP up to 2 MB, with a preview; replace or remove it any time). Draft and Closed events are hidden from attendees; Closed events take no new registrations, but existing tickets still open and still check in at the door.
 - **Cancel any registration** from the attendee list, with an "Are you sure?" step. The list shows when each cancellation happened and who did it (a staff name, or "the attendee"). Checked-in registrations can't be cancelled.
 - **Promote from the waitlist** on the attendee list: a waitlist panel shows who is next in line. When a spot is free, **Promote {name}** (with an "Are you sure?" step) moves that person to Confirmed; otherwise it explains that a cancel or a higher capacity is needed first. Waitlisted rows show their place (**Waitlisted #1**), and promoted rows show when and by whom.
 - **Undo check-in** on checked-in rows of the attendee list too. Every undo is written to an audit log, and the row shows "Check-in undone {time} by {staff name}" for each one.
@@ -175,6 +178,8 @@ Every rule is checked on the server. The disabled button and form messages are o
 
 The browser never talks to Supabase. Row Level Security is **on with no policies**, and table privileges are revoked from the public `anon` and `authenticated` roles, so the publishable key can read nothing. Only the Next.js server, using the secret key in files marked `server-only`, can read or write.
 
+**Cover images** are stored in the `event-images` Storage bucket. It is public to *view* (event covers are public anyway), but it has no upload policies, so only the server can add or delete files. The save action checks each upload itself before storing it: the type is read from the file's first bytes (JPG, PNG or WebP), and the size must be 2 MB or less. The bucket enforces the same limits again. Replacing or removing a cover deletes the old file.
+
 ## Data model
 
 ```
@@ -232,6 +237,7 @@ src/
 supabase/
   migrations/     Tables, constraints and the database functions that enforce the rules.
   seed.sql        Demo events, registrations and staff accounts.
+  seed-images/    Demo cover photos (from Unsplash, see CREDITS.md), uploaded by scripts/upload-seed-images.mjs.
 ```
 
 Inside a slice:

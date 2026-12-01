@@ -12,9 +12,11 @@ export type EventSummary = {
   taken: number; // Confirmed + Checked in (Waitlisted and Cancelled don't count)
   checked_in: number;
   waitlisted: number;
+  /** Cover image path in Storage, or null (the screens then show the date tile). */
+  image_path: string | null;
 };
 
-const COLUMNS = "id, title, description, venue, starts_at, ends_at, capacity, taken, checked_in, waitlisted";
+const COLUMNS = "id, title, description, venue, starts_at, ends_at, capacity, taken, checked_in, waitlisted, image_path";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Published events for attendees, soonest first. Past ones are included so the page can show them as "Ended". */

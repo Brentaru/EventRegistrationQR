@@ -5,6 +5,7 @@ import { useActionState, type ReactNode } from "react";
 import { saveEvent, type EventFormState } from "../actions";
 import type { EventField, EventFormValues } from "../schema";
 import { ui } from "@/shared/ui/classes";
+import { ImageField } from "./ImageField";
 
 const EMPTY: EventFormValues = {
   title: "",
@@ -70,10 +71,12 @@ type Props = {
   prefixLocked?: boolean;
   /** Confirmed + Checked in, shown as a reminder next to capacity. */
   taken?: number;
+  /** The current cover image, when editing. */
+  currentImageUrl?: string | null;
   cancelHref: string;
 };
 
-export function EventForm({ eventId, initial = EMPTY, prefixLocked = false, taken, cancelHref }: Props) {
+export function EventForm({ eventId, initial = EMPTY, prefixLocked = false, taken, currentImageUrl, cancelHref }: Props) {
   const [state, formAction, pending] = useActionState<EventFormState, FormData>(
     saveEvent.bind(null, eventId),
     {},
@@ -125,6 +128,8 @@ export function EventForm({ eventId, initial = EMPTY, prefixLocked = false, take
             placeholder="Ayala Center Cebu, Function Room 2" className={inputClass(err.venue)} {...aria} />
         )}
       </FieldShell>
+
+      <ImageField currentImageUrl={currentImageUrl} error={state.imageError} />
 
       <fieldset className="space-y-3">
         <legend className="mb-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink/50">When (Cebu time)</legend>

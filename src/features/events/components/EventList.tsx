@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { eventImageUrl } from "@/shared/event-image";
 import { dateParts, formatTimeRange } from "@/shared/time";
 import { DateBlock } from "@/shared/ui/DateBlock";
 import { ui } from "@/shared/ui/classes";
@@ -11,39 +13,55 @@ function EventCard({ event, now }: { event: EventSummary; now: Date }) {
   const availability = getAvailability(event, now);
   const ended = availability.state === "ended";
   const { month, day, weekday } = dateParts(event.starts_at);
+  const imageUrl = eventImageUrl(event.image_path);
 
   return (
     <li>
       <Link
         href={`/events/${event.id}`}
-        className={`group flex gap-4 p-4 transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 sm:p-5 ${ui.card} ${
+        className={`group flex overflow-hidden transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${ui.card} ${
           ended ? "text-ink/55" : ""
         }`}
       >
-        <DateBlock date={event.starts_at} muted={ended} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="text-lg font-bold leading-snug tracking-tight group-hover:text-brand-700 sm:text-xl">
-              {event.title}
-            </h3>
-            <AvailabilityBadge availability={availability} />
-          </div>
-          <p className="mt-1 text-sm">
-            <span className="sr-only">{`${weekday} ${month} ${day}, `}</span>
-            {formatTimeRange(event.starts_at, event.ends_at)} <span className="text-ink/50">(Cebu time)</span>
-          </p>
-          <p className="text-sm text-ink/65">{event.venue}</p>
-          {!ended && (
-            <p
-              className={`mt-2.5 text-sm font-semibold ${
-                availability.state === "full" ? "text-red-700" : "text-emerald-700"
-              }`}
-            >
-              {spotsLabel(event, availability)}
-              {availability.state === "full" && <span className="font-normal text-ink/65"> · Waitlist open</span>}
+        <div className="flex min-w-0 flex-1 gap-4 p-4 sm:p-5">
+          <DateBlock date={event.starts_at} muted={ended} />
+          <div className="min-w-0 flex-1">
+            {/* Phones: badge above the title, so the title gets the full width. Wider: badge on the right. */}
+            <div className="flex flex-col-reverse items-start gap-1.5 sm:flex-row sm:justify-between sm:gap-3">
+              <h3 className="text-lg font-bold leading-snug tracking-tight group-hover:text-brand-700 sm:text-xl">
+                {event.title}
+              </h3>
+              <AvailabilityBadge availability={availability} />
+            </div>
+            <p className="mt-1 text-sm">
+              <span className="sr-only">{`${weekday} ${month} ${day}, `}</span>
+              {formatTimeRange(event.starts_at, event.ends_at)} <span className="text-ink/50">(Cebu time)</span>
             </p>
-          )}
+            <p className="text-sm text-ink/65">{event.venue}</p>
+            {!ended && (
+              <p
+                className={`mt-2.5 text-sm font-semibold ${
+                  availability.state === "full" ? "text-red-700" : "text-emerald-700"
+                }`}
+              >
+                {spotsLabel(event, availability)}
+                {availability.state === "full" && <span className="font-normal text-ink/65"> · Waitlist open</span>}
+              </p>
+            )}
+          </div>
         </div>
+        {/* The cover photo fills the right 30% of the card, top to bottom. */}
+        {imageUrl && (
+          <div className="relative w-[30%] shrink-0 self-stretch overflow-hidden bg-canvas">
+            <Image
+              src={imageUrl}
+              alt=""
+              fill
+              sizes="(min-width: 768px) 230px, 30vw"
+              className={`object-cover transition-transform duration-500 group-hover:scale-[1.03] ${ended ? "grayscale" : ""}`}
+            />
+          </div>
+        )}
       </Link>
     </li>
   );

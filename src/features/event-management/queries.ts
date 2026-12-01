@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/shared/db/supabase";
 import { toDateInput, toTimeInput } from "@/shared/time";
+import { eventImageUrl } from "@/shared/event-image";
 import type { EventFormValues, EventStatus } from "./schema";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,6 +13,8 @@ export type EditableEvent = {
   taken: number;
   /** Any registration at all (even cancelled) means tickets already carry the prefix. */
   hasRegistrations: boolean;
+  /** Public URL of the current cover image, if any. */
+  imageUrl: string | null;
   values: EventFormValues;
 };
 
@@ -22,7 +25,7 @@ export async function getEditableEvent(id: string): Promise<EditableEvent | null
   const [{ data, error }, { count, error: countError }] = await Promise.all([
     db
       .from("event_summaries")
-      .select("id, code_prefix, title, description, venue, starts_at, ends_at, capacity, status, taken")
+      .select("id, code_prefix, title, description, venue, starts_at, ends_at, capacity, status, taken, image_path")
       .eq("id", id)
       .maybeSingle(),
     db.from("registrations").select("id", { count: "exact", head: true }).eq("event_id", id),
@@ -37,6 +40,7 @@ export async function getEditableEvent(id: string): Promise<EditableEvent | null
     status: data.status,
     taken: data.taken,
     hasRegistrations: (count ?? 0) > 0,
+    imageUrl: eventImageUrl(data.image_path),
     values: {
       title: data.title,
       codePrefix: data.code_prefix,
