@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { sendTicketEmail } from "@/shared/email/ticket-emails";
 import { db } from "@/shared/db/supabase";
 import { ticketPath } from "@/shared/ticket-link";
 import { registrationSchema, type RegistrationField } from "./schema";
@@ -70,9 +72,13 @@ export async function registerAttendee(
   const outcome = data as RegisterResult;
   switch (outcome.result) {
     case "ok":
-    case "waitlisted":
+    case "waitlisted": {
+      // The email goes out after the response, so registering never waits for the mail server.
+      const code = outcome.ticket_code;
+      after(() => sendTicketEmail(code, "registered"));
       // redirect() ends the action here; the person lands on their ticket (or waitlist place).
-      redirect(ticketPath(outcome.ticket_code));
+      redirect(ticketPath(code));
+    }
     case "duplicate":
       return {
         message: "This email is already registered for this event.",

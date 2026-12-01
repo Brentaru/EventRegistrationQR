@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { sendTicketEmail } from "@/shared/email/ticket-emails";
 import { requireStaff } from "@/features/staff-auth/session";
 import { db } from "@/shared/db/supabase";
 
@@ -53,8 +55,12 @@ export async function promoteNext(eventId: string): Promise<PromoteState> {
 
   const outcome = data as { result: string; ticket_code?: string };
   switch (outcome.result) {
-    case "promoted":
-      redirect(`/staff/events/${eventId}?promoted=${encodeURIComponent(outcome.ticket_code!)}`);
+    case "promoted": {
+      const code = outcome.ticket_code!;
+      // Tell the promoted person, after the response so staff never wait for the mail server.
+      after(() => sendTicketEmail(code, "promoted"));
+      redirect(`/staff/events/${eventId}?promoted=${encodeURIComponent(code)}`);
+    }
     case "no_spot":
       return { error: "No free spot yet. Cancel a registration or raise the capacity first." };
     case "empty":

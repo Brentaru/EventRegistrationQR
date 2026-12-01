@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). **Level 2: built** (all 10 checks pass). **Level 3: in progress** (12 Camera QR scanning and 13 Race conditions done; 15 and 17 next). |
+| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). **Level 2: built** (all 10 checks pass). **Level 3: in progress** (12 Camera QR scanning, 13 Race conditions and 15 Email confirmation done; 17 Deployment next). |
 | **Stack** | Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres · Zod · bcrypt · jose · qrcode |
 | **Time zone** | Cebu time (Asia/Manila, UTC+8), 12-hour AM/PM on screen |
 
@@ -45,6 +45,9 @@ Open http://localhost:3000. To try it on a phone, open the **Network** address `
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → Secret keys (`sb_secret_…`). Server-only. |
 | `SESSION_SECRET` | Any random string of 32+ characters. Generate one: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `CHECKIN_EVENT_DAY_ONLY` | `false` while testing; `true` to allow check-in only on the event's own day |
+| `APP_URL` | The app's public address, used for ticket links in emails. Defaults to `http://localhost:3000`; set it to the deployed HTTPS address in production |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Optional; leave `SMTP_HOST` empty and the app simply skips emails. For testing, use a **Mailtrap** sandbox so no real person gets an email: Mailtrap → Email Testing → Sandboxes → your inbox → Integration → SMTP (host `sandbox.smtp.mailtrap.io`, port `2525`) |
+| `EMAIL_FROM` | Optional sender, defaults to `QuickCheck <tickets@quickcheck.test>` |
 
 Never commit `.env.local`; it is ignored by git. `.env.example` holds fake values only.
 
@@ -111,6 +114,7 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 - **Events** (`/staff/events`, Organizer only for changes): create (`/staff/events/new`) and edit (`/staff/events/[id]/edit`) title, ticket prefix, description, venue, date, start and end time (Cebu time), capacity, status (**Draft**, **Published**, **Closed**) and an optional **cover image** (JPG, PNG or WebP up to 2 MB, with a preview; replace or remove it any time). Draft and Closed events are hidden from attendees; Closed events take no new registrations, but existing tickets still open and still check in at the door.
 - **Cancel any registration** from the attendee list, with an "Are you sure?" step. The list shows when each cancellation happened and who did it (a staff name, or "the attendee"). Checked-in registrations can't be cancelled.
 - **Promote from the waitlist** on the attendee list: a waitlist panel shows who is next in line. When a spot is free, **Promote {name}** (with an "Are you sure?" step) moves that person to Confirmed; otherwise it explains that a cancel or a higher capacity is needed first. Waitlisted rows show their place (**Waitlisted #1**), and promoted rows show when and by whom.
+- **Emails** (Level 3): after registering, the attendee gets their ticket by email: event details, the QR code as an image inside the email, the ticket code and a link to their ticket page. Someone who joins the waitlist gets their place in line instead (no QR). When staff promote someone, that person gets an email with their new ticket and QR. Emails go out after the page responds, so registering never waits for the mail server, and a mail problem never undoes a registration (it is only logged). Names and titles are escaped before they go into an email. If the mail server says "too many emails", the app waits and retries.
 - **Undo check-in** on checked-in rows of the attendee list too. Every undo is written to an audit log, and the row shows "Check-in undone {time} by {staff name}" for each one.
 - **Attendee lists** (`/staff/events/[id]`): name, email, mobile, ticket code, registered at, check-in status; totals (registered / capacity, checked in / registered); search by name or ticket code. One row per person.
 
@@ -278,6 +282,7 @@ Inside a slice:
 - **Excel shows `########` in the time columns** until the column is widened (double-click the column border). They are real date-times, so they sort and filter correctly.
 - **No automatic promotion or emails.** Staff promote people by hand, and a promoted person sees it the next time they open their ticket page (there is no email or SMS).
 - **Events are one day long.** The form takes one date with a start and end time, as in the brief; events that run past midnight aren't supported.
+- **Emails go to a sandbox.** For the review, every email lands in a Mailtrap test inbox, not a real one. Sending to real people would need a sending service (for example Resend or Postmark) and a verified domain. Mailtrap's free plan accepts about one email per second; the retry covers short bursts.
 - **Camera scanning needs HTTPS on phones.** Browsers only allow the camera on secure pages; `localhost` counts as secure, so it works on a laptop during development. Phone testing needs the deployed HTTPS link (Level 3 item 17).
 - **No rate limiting** on ticket lookup and check-in yet (Level 3).
 - **Not deployed yet.** Runs locally; a Vercel deployment is planned.
@@ -328,3 +333,5 @@ All 22 checks re-run together on Nov 30, 2026, after Level 2 was finished, and a
 | 12 | Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan | ✅ Pass on a laptop browser (camera fed a real ticket QR): `CDM-7K3P9Q` checked in green, the counter went to 1 / 2, and 2 seconds later the scanner was ready again. Held in view for 8 seconds, the same ticket was sent only once; a different code shown next was read automatically ("Invalid ticket"). Blocked camera: clear message, typing still checks in. ⏳ Phone-to-phone over HTTPS to be re-checked after deployment (17) |
 | 13 | Two browsers register for the last spot at the same moment: only one gets it | ✅ Pass (two browser windows, same moment: one got ticket `RCB-Y8RQV8`, the other "Sorry, this event just filled up. You can join the waitlist instead." Database level: 20 simultaneous registrations for 1 spot, 1 `ok` and 19 `full`, three runs in a row; see `scripts/race-test.mjs`) |
 | 13 | Two devices check in the same ticket at the same moment: only one says "Checked in" | ✅ Pass (20 simultaneous check-ins of one ticket: 1 `checked_in`, 19 `already_checked_in`, all with the same first check-in time, three runs in a row) |
+| 15 | Registration and waitlist-promotion emails arrive in the sandbox inbox with the QR or ticket link | ✅ Pass (Mailtrap sandbox received: "Your ticket" for Cebu Dev Meetup 2026 and for Cebu UX & Design Night, each with the QR image, code and "Open your ticket" link; "You're on the waitlist" for React Study Jam with the place in line; and, after staff promoted Nico Fernandez, "A spot opened up: your ticket for React Study Jam" with the QR and link) |
+

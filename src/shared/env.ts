@@ -11,6 +11,14 @@ const schema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
+  // Public address of the app, used for the ticket links in emails.
+  APP_URL: z.url().default("http://localhost:3000"),
+  // Email (optional). Without SMTP_HOST the app works normally and simply skips sending emails.
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(2525),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  EMAIL_FROM: z.string().default("QuickCheck <tickets@quickcheck.test>"),
 });
 
 const parsed = schema.safeParse(process.env);
