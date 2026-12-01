@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). **Level 2: built** (all 10 checks pass). |
+| **Level reached** | **Level 1: complete** (all 12 acceptance checks pass). **Level 2: built** (all 10 checks pass). **Level 3: in progress** (12 Camera QR scanning built; 13, 15 and 17 next). |
 | **Stack** | Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres · Zod · bcrypt · jose · qrcode |
 | **Time zone** | Cebu time (Asia/Manila, UTC+8), 12-hour AM/PM on screen |
 
@@ -101,7 +101,7 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 - **Staff home** (`/staff`): who is signed in, sign-out, and shortcuts. Every staff page has tabs for Home, Check-in, Dashboard and Events.
 - **Dashboard** (`/staff/dashboard`): one card per upcoming or current event with capacity (and spots left), confirmed (includes checked in), checked in, waitlisted, cancelled and no-shows (confirmed but not checked in; shown as "–" until the event starts). **Show past events** adds the events that have ended. Each card links to the attendee list, the check-in screen and the CSV export.
 - **CSV export** (`/staff/events/[id]/export`, also a button on the attendee list): every registration of one event with name, email, mobile, ticket code, status, waitlist position and the registered / checked-in / cancelled / promoted times in Cebu time. Made for Excel: UTF-8 with a byte order mark (so "Peña" stays "Peña"), mobiles keep their leading 0, times open as real dates, and cells that start with `=`, `+`, `-` or `@` are escaped so Excel never runs them as formulas.
-- **Check-in** (`/staff/check-in`): choose an event, then type or scan a code (works with USB/phone scanners that type the code and press Enter). Results:
+- **Check-in** (`/staff/check-in`): choose an event, then **Scan with camera** (phone or laptop camera, back camera on phones), type the code, or use a USB/phone scanner that types the code and presses Enter. All three go through the same check. After a camera scan the result shows for 2 seconds, then the scanner is ready for the next ticket; a ticket left in front of the camera is read only once. If the camera is blocked, missing or busy, a message says so and typing keeps working. Results:
   - ✓ **Checked in** (green) with the attendee's name
   - ! **Already checked in** (yellow) with the first check-in time
   - ✕ **Invalid ticket** (red) for unknown codes or codes from another event
@@ -257,7 +257,7 @@ Inside a slice:
 - **Excel shows `########` in the time columns** until the column is widened (double-click the column border). They are real date-times, so they sort and filter correctly.
 - **No automatic promotion or emails.** Staff promote people by hand, and a promoted person sees it the next time they open their ticket page (there is no email or SMS).
 - **Events are one day long.** The form takes one date with a start and end time, as in the brief; events that run past midnight aren't supported.
-- **No camera scanning yet** (Level 3). Check-in works by typing or with a USB/phone scanner that types the code.
+- **Camera scanning needs HTTPS on phones.** Browsers only allow the camera on secure pages; `localhost` counts as secure, so it works on a laptop during development. Phone testing needs the deployed HTTPS link (Level 3 item 17).
 - **No rate limiting** on ticket lookup and check-in yet (Level 3).
 - **Not deployed yet.** Runs locally; a Vercel deployment is planned.
 - **"Not found" pages return HTTP 200**, not 404. Next.js 16 streams pages, and the status code is sent before the page knows the event or ticket is missing. Visitors still see the correct message.
@@ -299,3 +299,10 @@ All 22 checks re-run together on Nov 30, 2026, after Level 2 was finished, and a
 | 8 | Try to cancel a checked-in registration: blocked | ✅ Pass (`PYC-3VJ6MA`: the list shows "Checked in: can't be cancelled", and `cancel_registration()` returns `checked_in`) |
 | 9 | Undo a check-in: the ticket can be checked in again, and the undo is recorded | ✅ Pass (as door staff, `CDM-7K3P9Q`: Undo on the green card showed "Check-in undone", the next scan was green "Checked in" again, not "Already"; Undo from the attendee list too. The row lists both undos with time and "Demo Door Staff", and `audit_logs` has both entries with the removed check-in) |
 | 10 | Dashboard counts match the attendee list. CSV export opens correctly in Excel | ✅ Pass (every dashboard count matched the attendee list for all 4 events, including Cancelled after a test cancel. The counter went 0 → 1 / 2 on a scan, 2 / 2 within 10 seconds of a check-in from another device, and back to 1 / 2 on undo. The CSV opened in Excel 16 with 10 columns: "Peña" intact, mobiles with their leading 0, times as dates, and a test name starting with `=HYPERLINK(` shown as text, not a formula) |
+
+### Level 3
+
+| # | Check | Result |
+|---|---|---|
+| 12 | Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan | ✅ Pass on a laptop browser (camera fed a real ticket QR): `CDM-7K3P9Q` checked in green, the counter went to 1 / 2, and 2 seconds later the scanner was ready again. Held in view for 8 seconds, the same ticket was sent only once; a different code shown next was read automatically ("Invalid ticket"). Blocked camera: clear message, typing still checks in. ⏳ Phone-to-phone over HTTPS to be re-checked after deployment (17) |
+
