@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Wordmark } from "@/shared/ui/Logo";
+import { DotGridSpotlight } from "@/shared/ui/DotGridSpotlight";
 import "./globals.css";
 
 // Plus Jakarta Sans for everything; a mono face only for ticket codes.
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${code.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-canvas text-ink">
+        <DotGridSpotlight />
         <header className="border-b border-ink/10 bg-white">
           <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3">
             <Link

@@ -74,4 +74,28 @@
     background-position: center top;
     mask-image: linear-gradient(to bottom, black 0%, black 30%, transparent 100%);
   }
+
+  /* The spotlight: the same grid in orange with slightly bigger dots, shown only in a soft circle
+     around the cursor (DotGridSpotlight passes --dot-x / --dot-y) and only where the grid is. */
+  body::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 760px;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background-image: radial-gradient(circle, rgb(247 123 19 / 0.85) 1.6px, transparent 2px);
+    background-size: 22px 22px;
+    background-position: center top;
+    mask-image:
+      radial-gradient(150px circle at var(--dot-x, -999px) var(--dot-y, -999px), black 0%, transparent 100%),
+      linear-gradient(to bottom, black 0%, black 30%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  body[data-dot-spotlight="on"]::after {
+    opacity: 1;
+  }
 }

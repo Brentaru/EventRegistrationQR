@@ -116,7 +116,7 @@ Sign in at `/staff/login` (also linked in the page footer). Passwords are stored
 
 ## Design
 
-QuickCheck uses white cards with softly rounded corners (12–16 px) on a cool light background, thin borders instead of heavy shadows, and Plus Jakarta Sans throughout. Behind the page sits a faint navy dot grid, a quiet nod to the QR code in the logo: strongest at the top, fading out further down, and never behind cards, text or the QR code.
+QuickCheck uses white cards with softly rounded corners (12–16 px) on a cool light background, thin borders instead of heavy shadows, and Plus Jakarta Sans throughout. Behind the page sits a faint navy dot grid, a quiet nod to the QR code in the logo: strongest at the top, fading out further down, and never behind cards, text or the QR code. With a mouse, the dots near the cursor light up in the accent orange (off on touch screens and for visitors who ask for reduced motion).
 
 | Name | Colour | Used for |
 |---|---|---|
